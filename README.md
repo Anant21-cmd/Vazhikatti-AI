@@ -1,4 +1,4 @@
-# Sahayak — India Government Services & Document AI Agent
+# Vazhikatti — India Government Services & Document AI Agent
 
 A local-first Python + Streamlit AI agent that helps Indian citizens discover **exact required documents, accepted alternatives, fees, eligibility, and step-by-step application procedures** for government services (Driving Licence, Passport, PAN Card, Voter ID, Aadhaar, State Income/Domicile/Caste Certificates, and Ration Card).
 
@@ -13,7 +13,7 @@ A local-first Python + Streamlit AI agent that helps Indian citizens discover **
 ## Quick Start (Windows / PowerShell)
 
 ### One-Click Start (Easiest)
-Double-click **`run_local.bat`** in `c:\AI FOR GOV` (or run `.\run_local.ps1` in PowerShell). It automatically starts Ollama (if not already running) and opens Sahayak at `http://localhost:8501`.
+Double-click **`run_local.bat`** in `c:\AI FOR GOV` (or run `.\run_local.ps1` in PowerShell). It automatically starts Ollama (if not already running) and opens Vazhikatti at `http://localhost:8501`.
 
 ### Manual Setup & Run
 
@@ -38,13 +38,13 @@ streamlit run app.py
    ```powershell
    ollama pull qwen2.5:3b
    ```
-3. Make sure Ollama is running (`ollama serve` or open the Ollama tray app), then select **Ollama** in the Sahayak sidebar!
+3. Make sure Ollama is running (`ollama serve` or open the Ollama tray app), then select **Ollama** in the Vazhikatti sidebar!
 
 ### 4. Optional: Switch to Free Cloud APIs Later
 Copy `.env.example` to `.env` and add your free API key (`GEMINI_API_KEY` or `GROQ_API_KEY`), or paste it into the sidebar.
 
 ## Free 24/7 Cloud Deployment (Streamlit Community Cloud)
-Deploy Sahayak to a public HTTPS URL (accessible from any phone anywhere, no PC needed):
+Deploy Vazhikatti to a public HTTPS URL (accessible from any phone anywhere, no PC needed):
 
 1. **Get a Free AI API Key:**
    - **Google Gemini (Recommended, great Tamil/Hindi/Indian language support):** https://aistudio.google.com/apikey
@@ -53,7 +53,7 @@ Deploy Sahayak to a public HTTPS URL (accessible from any phone anywhere, no PC 
    ```powershell
    git init
    git add .
-   git commit -m "Initial commit: Sahayak India Gov Document AI Agent"
+   git commit -m "Initial commit: Vazhikatti India Gov Document AI Agent"
    ```
    Create a new GitHub repository and push your `main` branch.
 3. **Deploy on Streamlit Community Cloud:**

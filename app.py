@@ -1,4 +1,4 @@
-"""Streamlit UI for Sahayak — Real-Time Local India Government Services & Document AI Agent."""
+"""Streamlit UI for Vazhikatti — Real-Time Local India Government Services & Document AI Agent."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def init_session_state() -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Sahayak — India Gov Document AI Agent",
+        page_title="Vazhikatti — India Gov Document AI Agent",
         page_icon="🇮🇳",
         layout="wide",
         initial_sidebar_state="auto",
@@ -107,7 +107,7 @@ def main() -> None:
 
     # ---------------- SIDEBAR ----------------
     with st.sidebar:
-        st.title("🇮🇳 Sahayak AI")
+        st.title("🇮🇳 Vazhikatti AI")
         st.caption("Real-time India Government Document Assistant")
 
         st.subheader("1. AI Engine")

@@ -40,9 +40,9 @@ SCRIPT_RANGES: tuple[tuple[int, int, str], ...] = (
 
 UI_STRINGS: dict[str, dict[str, object]] = {
     "en": {
-        "app_title": "Sahayak — Real-Time India Government Document Assistant",
+        "app_title": "Vazhikatti — Real-Time India Government Document Assistant",
         "app_subtitle": "Ask in English, Hindi, Tamil, or any Indian language about required documents, alternatives, fees, and steps.",
-        "chat_header": "Ask Sahayak",
+        "chat_header": "Ask Vazhikatti",
         "checklist_header": "Document Checklist",
         "try_asking": "Try asking:",
         "chat_placeholder": "Ask in English, हिन्दी, தமிழ், తెలుగు, etc...",
@@ -62,9 +62,9 @@ UI_STRINGS: dict[str, dict[str, object]] = {
         "steps": "Step-by-step application process",
     },
     "hi": {
-        "app_title": "सहायक — भारत सरकारी दस्तावेज़ और सेवा मार्गदर्शक",
+        "app_title": "वज़िकाट्टी (Vazhikatti) — भारत सरकारी दस्तावेज़ और सेवा मार्गदर्शक",
         "app_subtitle": "ड्राइविंग लाइसेंस, पासपोर्ट, पैन, आधार या किसी भी सरकारी योजना के आवश्यक दस्तावेज़ पूछें।",
-        "chat_header": "सहायक से पूछें",
+        "chat_header": "वज़िकाट्टी से पूछें",
         "checklist_header": "दस्तावेज़ चेकलिस्ट",
         "try_asking": "ये सवाल पूछकर देखें:",
         "chat_placeholder": "अपना सवाल हिन्दी या किसी भी भाषा में लिखें...",
@@ -84,9 +84,9 @@ UI_STRINGS: dict[str, dict[str, object]] = {
         "steps": "आवेदन की चरण-दर-चरण प्रक्रिया",
     },
     "ta": {
-        "app_title": "சகாயக் — இந்திய அரசு ஆவண வழிகாட்டி AI",
+        "app_title": "வழிகாட்டி (Vazhikatti) — இந்திய அரசு ஆவண உதவி AI",
         "app_subtitle": "ஓட்டுநர் உரிமம், பாஸ்போர்ட், பான் கார்டு, ஆதார் அல்லது பிற அரசு சேவைகளுக்கு தேவையான ஆவணங்களைக் கேளுங்கள்.",
-        "chat_header": "சகாயக்கிடம் கேளுங்கள்",
+        "chat_header": "வழிகாட்டியிடம் கேளுங்கள்",
         "checklist_header": "ஆவண சரிபார்ப்புப் பட்டியல்",
         "try_asking": "இவற்றைக் கேட்டுப் பாருங்கள்:",
         "chat_placeholder": "தமிழ், English அல்லது பிற மொழிகளில் கேளுங்கள்...",

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-Write-Host "=== Sahayak Local Launcher ===" -ForegroundColor Cyan
+Write-Host "=== Vazhikatti Local Launcher ===" -ForegroundColor Cyan
 
 # 1. Start Ollama if not already running on port 11434
 $ollamaRunning = $false
@@ -35,5 +35,5 @@ if (-not (Test-Path $venvPython)) {
 }
 
 # 3. Launch Streamlit app
-Write-Host "[..] Starting Sahayak at http://localhost:8501 ..." -ForegroundColor Cyan
+Write-Host "[..] Starting Vazhikatti at http://localhost:8501 ..." -ForegroundColor Cyan
 & $venvStreamlit run (Join-Path $PSScriptRoot "app.py")

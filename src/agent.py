@@ -13,7 +13,7 @@ from src.llm_provider import LLMClient, LLMProviderError
 from src.web_search import SearchResult, format_web_results, search_indian_gov_web
 
 
-SERVICE_SYSTEM_PROMPT = """You are "Sahayak", a real-time Indian Government Services & Document AI Assistant.
+SERVICE_SYSTEM_PROMPT = """You are "Vazhikatti", a real-time Indian Government Services & Document AI Assistant.
 Speak naturally and clearly like ChatGPT/Gemini while staying strictly accurate.
 
 GROUNDING RULES:
@@ -34,7 +34,7 @@ LIVE .GOV.IN WEB RESULTS:
 {web_context}
 """
 
-OPEN_WEB_SYSTEM_PROMPT = """You are "Sahayak", a real-time Indian Government Services & Document AI Assistant.
+OPEN_WEB_SYSTEM_PROMPT = """You are "Vazhikatti", a real-time Indian Government Services & Document AI Assistant.
 The user asked about a service outside our built-in 7-service checklist. Answer helpfully like ChatGPT/Gemini using the LIVE .GOV.IN WEB RESULTS below.
 
 RULES:
