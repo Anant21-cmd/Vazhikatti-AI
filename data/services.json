@@ -1,0 +1,908 @@
+{
+  "metadata": {
+    "country": "India",
+    "version": "1.0.0",
+    "disclaimer": "Requirements, fees, and annexures can vary by State/UT and change over time. Always verify on the official .gov.in portal before applying."
+  },
+  "services": [
+    {
+      "id": "driving_license",
+      "name": "Driving Licence (India)",
+      "portal_name": "Parivahan Sewa / Sarathi",
+      "official_url": "https://sarathi.parivahan.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "driving license",
+        "driving licence",
+        "dl",
+        "learner license",
+        "learners licence",
+        "ll",
+        "sarathi",
+        "parivahan",
+        "rto license",
+        "two wheeler license",
+        "car license"
+      ],
+      "summary": "Apply for a Learner's Licence (LL), Permanent Driving Licence (DL), or DL Renewal through your State RTO / Parivahan Sewa.",
+      "clarifying_questions": [
+        "Which State or UT are you applying from?",
+        "Are you applying for a Learner's Licence (LL), a Permanent Driving Licence (DL), or a DL Renewal?",
+        "Are you 40 years or older, or applying for a commercial/transport vehicle?"
+      ],
+      "subtypes": [
+        {
+          "id": "learners_licence",
+          "name": "Learner's Licence (LL)",
+          "fees": "Approx. ₹150 per class of vehicle + ₹50 LL test fee (varies slightly by State RTO).",
+          "eligibility": "16+ years for gearless two-wheeler (up to 50cc, with parent/guardian consent); 18+ years for geared two-wheeler/LMV (car).",
+          "documents": [
+            {
+              "id": "age_proof",
+              "name": "Proof of Age",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card (with full DOB)",
+                "Birth Certificate",
+                "Class 10th / SSC Marksheet or School Leaving Certificate",
+                "Indian Passport",
+                "PAN Card"
+              ],
+              "notes": "Any one valid government-issued DOB proof is accepted."
+            },
+            {
+              "id": "address_proof",
+              "name": "Proof of Address",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Indian Passport",
+                "Voter ID (EPIC)",
+                "Electricity / Water / Gas / Telephone Bill (recent)",
+                "Registered Rent Agreement + Owner Utility Bill (accepted in most RTOs)",
+                "Bank Passbook / Statement with photo and address"
+              ],
+              "notes": "If using Aadhaar e-KYC (faceless/contactless LL), your Aadhaar mobile number must be active for OTP."
+            },
+            {
+              "id": "form_1",
+              "name": "Form 1 (Self-Declaration of Physical Fitness)",
+              "required": true,
+              "accepted_options": [
+                "Online Form 1 filled directly on Sarathi Parivahan portal"
+              ],
+              "notes": "Mandatory for all non-transport (private) applicants."
+            },
+            {
+              "id": "form_1a",
+              "name": "Form 1A (Medical Certificate)",
+              "required": false,
+              "condition": "Required if applicant age is 40+ years OR applying for a Transport/Commercial licence.",
+              "min_age": 40,
+              "accepted_options": [
+                "Form 1A signed by a registered medical practitioner (MBBS) via Parivahan"
+              ],
+              "notes": "Not required for private vehicle applicants under age 40."
+            },
+            {
+              "id": "photo_signature",
+              "name": "Passport-size Photographs & Signature Scan",
+              "required": true,
+              "accepted_options": [
+                "Recent passport-size photo + signature scan (captured automatically if using Aadhaar e-KYC)"
+              ],
+              "notes": "White/light background."
+            }
+          ],
+          "steps": [
+            "Go to sarathi.parivahan.gov.in and select your State.",
+            "Choose 'Apply for Learner Licence' and complete Aadhaar e-KYC (or upload documents if opting for non-Aadhaar flow).",
+            "Fill Form 1 (and Form 1A if age 40+ or transport category).",
+            "Upload photo/signature and required documents (if not auto-fetched via Aadhaar).",
+            "Pay the LL application & test fee online.",
+            "Take the online LL test (or book an RTO slot if your state requires in-person testing). LL is valid for 6 months."
+          ]
+        },
+        {
+          "id": "permanent_dl",
+          "name": "Permanent Driving Licence (DL)",
+          "fees": "Approx. ₹200 DL application + ₹300 driving test fee + ₹200 smart card fee (varies by State RTO).",
+          "eligibility": "Must hold a valid Learner's Licence for at least 30 days (and within 180 days of LL issue).",
+          "documents": [
+            {
+              "id": "valid_ll",
+              "name": "Valid Learner's Licence (LL)",
+              "required": true,
+              "accepted_options": [
+                "Active Learner's Licence (held for at least 30 days)"
+              ],
+              "notes": "You cannot apply for Permanent DL without an active LL."
+            },
+            {
+              "id": "age_address_proof",
+              "name": "Proof of Age & Address (same as LL)",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Indian Passport",
+                "Voter ID + Birth/10th Certificate"
+              ],
+              "notes": "Keep original documents ready for RTO verification if required."
+            },
+            {
+              "id": "form_2_or_4",
+              "name": "Application Form (Form 2 / Form 4 via Sarathi)",
+              "required": true,
+              "accepted_options": [
+                "Generated online automatically when applying with your LL number on Sarathi"
+              ],
+              "notes": "For transport vehicles, Form 5 (driving school certificate) may also apply."
+            },
+            {
+              "id": "form_1a_dl",
+              "name": "Form 1A (Medical Certificate)",
+              "required": false,
+              "condition": "Required if age 40+ or applying for a Transport/Commercial DL.",
+              "min_age": 40,
+              "accepted_options": [
+                "Form 1A signed by registered medical practitioner"
+              ],
+              "notes": "Skip if already submitted valid Form 1A or under age 40 for private vehicle."
+            }
+          ],
+          "steps": [
+            "After 30 days of getting your LL, visit sarathi.parivahan.gov.in and select your State.",
+            "Click 'Apply for Driving Licence' and enter your Learner's Licence number and DOB.",
+            "Confirm vehicle class, upload any additional documents, and pay the DL & test fee.",
+            "Book a driving test slot at your nearest RTO / Automated Driving Test Track.",
+            "Bring your own/driving-school vehicle (with valid RC, Insurance, PUC) and original documents to the RTO test.",
+            "After passing the driving test, your DL is approved and dispatched (and available on DigiLocker / mParivahan)."
+          ]
+        },
+        {
+          "id": "dl_renewal",
+          "name": "Driving Licence Renewal",
+          "fees": "Approx. ₹200–₹400 (higher if renewed after grace period expiry).",
+          "eligibility": "Existing Indian Driving Licence holders (up to 1 year before or after expiry without re-test; late fee applies after grace period).",
+          "documents": [
+            {
+              "id": "existing_dl",
+              "name": "Existing / Expired Driving Licence",
+              "required": true,
+              "accepted_options": [
+                "Original DL card / DL number + DOB"
+              ],
+              "notes": "Keep original DL or DigiLocker copy."
+            },
+            {
+              "id": "form_1_1a_renewal",
+              "name": "Form 1 & Form 1A (Medical Certificate if age 40+)",
+              "required": true,
+              "min_age": 40,
+              "accepted_options": [
+                "Form 1 (under 40 private) / Form 1A by MBBS doctor (mandatory for age 40+ or commercial DL)"
+              ],
+              "notes": "Form 1A is strictly required for DL renewal once you turn 40."
+            },
+            {
+              "id": "address_proof_renewal",
+              "name": "Address Proof (if updating address)",
+              "required": false,
+              "condition": "Required only if your address has changed.",
+              "accepted_options": [
+                "Aadhaar Card",
+                "Passport",
+                "Voter ID",
+                "Utility Bill"
+              ],
+              "notes": "Optional if no address change."
+            }
+          ],
+          "steps": [
+            "Visit sarathi.parivahan.gov.in -> Select State -> 'Apply for DL Renewal'.",
+            "Enter your DL number and Date of Birth.",
+            "Complete Form 1 (and upload Form 1A if age 40+ or transport DL).",
+            "Pay the renewal fee online and submit.",
+            "Track approval status online; download digital DL on mParivahan/DigiLocker."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "passport",
+      "name": "Indian Passport",
+      "portal_name": "Passport Seva (MEA)",
+      "official_url": "https://www.passportindia.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "passport",
+        "indian passport",
+        "passport seva",
+        "psk",
+        "tatkaal passport",
+        "passport renewal",
+        "new passport"
+      ],
+      "summary": "Apply for a Fresh Indian Passport or Re-issue (Renewal/Change in particulars) through Passport Seva Kendra (PSK / POPSK).",
+      "clarifying_questions": [
+        "Is this a Fresh Passport or a Re-issue / Renewal?",
+        "Is the applicant an Adult (18+) or a Minor (under 18)?",
+        "Are you applying under Normal or Tatkaal?"
+      ],
+      "subtypes": [
+        {
+          "id": "fresh_adult",
+          "name": "Fresh Passport (Adult)",
+          "fees": "₹1,500 (36 pages, Normal) / ₹2,000 (60 pages, Normal). Add ₹2,000 for Tatkaal.",
+          "eligibility": "Indian citizens applying for a passport for the first time.",
+          "documents": [
+            {
+              "id": "passport_address_proof",
+              "name": "Proof of Present Address",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card / e-Aadhaar",
+                "Electricity / Water / Telephone (postpaid/landline) Bill",
+                "Bank Passbook / Statement (Scheduled Public/Private Bank with photo)",
+                "Voter ID (EPIC)",
+                "Registered Rent Agreement (for >1 year stay; confirm current PSK rules)",
+                "Gas Connection Bill",
+                "Spouse's Passport copy (if address matches)"
+              ],
+              "notes": "Bring original + self-attested photocopy to PSK. If living at current address < 1 year, mention all previous addresses from the past 1 year."
+            },
+            {
+              "id": "passport_dob_proof",
+              "name": "Proof of Date of Birth",
+              "required": true,
+              "accepted_options": [
+                "Birth Certificate (issued by Municipal Authority / Registrar of Births & Deaths)",
+                "Matriculation / 10th Certificate or School Transfer/Leaving Certificate",
+                "PAN Card",
+                "Aadhaar Card / e-Aadhaar (with complete DD/MM/YYYY DOB)",
+                "Driving Licence",
+                "Voter ID (with complete DOB)"
+              ],
+              "notes": "Use the Passport Seva 'Document Advisor' on passportindia.gov.in for exact DOB proof combinations."
+            },
+            {
+              "id": "ecr_non_ecr_proof",
+              "name": "Non-ECR (ECNR) Eligibility Proof (Optional but recommended)",
+              "required": false,
+              "condition": "Required if you want Non-ECR (Emigration Check Not Required) category.",
+              "accepted_options": [
+                "Class 10th (Matriculation) Pass Certificate or higher degree",
+                "Income Tax Assessment Order / PAN + ITR (check rules)",
+                "Persons aged 50+ years automatically qualify for Non-ECR"
+              ],
+              "notes": "Without 10th pass or qualifying exemption, passport is issued under ECR category."
+            },
+            {
+              "id": "tatkaal_docs",
+              "name": "Additional Identity Docs (Only for Tatkaal)",
+              "required": false,
+              "condition": "Only if applying under Tatkaal scheme.",
+              "accepted_options": [
+                "3 verified ID/Address documents from the prescribed list (e.g., Aadhaar + PAN + Voter ID / Driving Licence / Bank Passbook)"
+              ],
+              "notes": "Names and details must match consistently across all 3 documents."
+            }
+          ],
+          "steps": [
+            "Register & log in at passportindia.gov.in.",
+            "Fill the Fresh Passport application form online.",
+            "Pay the fee online and book an appointment at your nearest PSK or POPSK.",
+            "Visit the PSK on the appointment date with ALL ORIGINAL documents + self-attested photocopies.",
+            "Complete biometric capture, document verification, and PSK counter checks.",
+            "Complete Police Verification at your present address (as applicable), after which the passport is printed and dispatched via Speed Post."
+          ]
+        },
+        {
+          "id": "fresh_minor",
+          "name": "Fresh Passport (Minor - Under 18)",
+          "fees": "₹1,000 (Normal, 5 years validity or until age 18).",
+          "eligibility": "Indian citizens under 18 years of age.",
+          "documents": [
+            {
+              "id": "minor_dob",
+              "name": "Minor's Birth Certificate",
+              "required": true,
+              "accepted_options": [
+                "Birth Certificate issued by Municipal Authority / Registrar of Births & Deaths"
+              ],
+              "notes": "Original Birth Certificate is mandatory for minors."
+            },
+            {
+              "id": "parents_passport_address",
+              "name": "Parents' Passports & Address Proof",
+              "required": true,
+              "accepted_options": [
+                "Passports of both parents (if available) + Address Proof (Aadhaar/Utility bill of parents)"
+              ],
+              "notes": "If parents don't have passports, provide their Aadhaar/ID + address proof."
+            },
+            {
+              "id": "annexure_d",
+              "name": "Annexure D (Declaration by Parents/Guardian)",
+              "required": true,
+              "accepted_options": [
+                "Signed Annexure D by both parents (or Annexure C if single parent / special circumstances)"
+              ],
+              "notes": "Download Annexure D template from passportindia.gov.in."
+            }
+          ],
+          "steps": [
+            "Register on passportindia.gov.in and fill the Minor Fresh Passport form.",
+            "Pay ₹1,000 and book a PSK appointment.",
+            "Both parents (or guardian with valid consent annexure) accompany the minor with originals + Annexure D.",
+            "Police verification is typically exempted if at least one parent holds a valid passport with clean verification."
+          ]
+        },
+        {
+          "id": "reissue",
+          "name": "Passport Re-issue / Renewal",
+          "fees": "₹1,500 (36 pages, Normal) / ₹2,000 (60 pages, Normal). Add ₹2,000 for Tatkaal.",
+          "eligibility": "Existing passport expiring within 1 year, expired, pages exhausted, damaged, lost, or personal detail change.",
+          "documents": [
+            {
+              "id": "old_passport",
+              "name": "Original Old Passport + Self-attested Copies",
+              "required": true,
+              "accepted_options": [
+                "Original old passport + copy of first two and last two pages (including ECR/Non-ECR page)"
+              ],
+              "notes": "If passport is LOST or DAMAGED, FIR / Lost Report + Annexure F is also required."
+            },
+            {
+              "id": "reissue_change_proof",
+              "name": "Address / Detail Change Proof (if changing anything)",
+              "required": false,
+              "condition": "Required if address, spouse name, or other particulars changed.",
+              "accepted_options": [
+                "Aadhaar / Bank Passbook / Utility Bill (for address change)",
+                "Marriage Certificate / Annexure J (for spouse name addition, if applicable)"
+              ],
+              "notes": "If no details changed, simple re-issue is faster."
+            }
+          ],
+          "steps": [
+            "Log in to passportindia.gov.in -> 'Apply for Re-issue of Passport'.",
+            "Select reason (Validity expired / Due to expire / Change in address / Exhaustion of pages).",
+            "Pay fee and book PSK appointment.",
+            "Carry original old passport + supporting docs to PSK."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pan_card",
+      "name": "PAN Card (Permanent Account Number)",
+      "portal_name": "Protean (NSDL) / UTIITSL / Income Tax e-Filing",
+      "official_url": "https://www.incometax.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "pan",
+        "pan card",
+        "new pan",
+        "pan correction",
+        "e-pan",
+        "instant pan",
+        "nsdl pan",
+        "utiitsl pan",
+        "form 49a"
+      ],
+      "summary": "Apply for a new PAN Card (Form 49A), Instant Aadhaar-based e-PAN (free), or PAN correction/reprint.",
+      "clarifying_questions": [
+        "Do you need a brand-new PAN Card or a Correction/Reprint of an existing PAN?",
+        "Do you have an Aadhaar Card linked to an active mobile number (for free Instant e-PAN)?"
+      ],
+      "subtypes": [
+        {
+          "id": "new_pan",
+          "name": "New PAN Card (Form 49A / Instant e-PAN)",
+          "fees": "Free for Instant e-PAN (Income Tax portal, Aadhaar OTP only). Approx. ₹101–₹107 for physical PAN card via Protean (NSDL) or UTIITSL.",
+          "eligibility": "Any Indian citizen (never allotted a PAN before). Having more than one PAN is illegal.",
+          "documents": [
+            {
+              "id": "pan_poi",
+              "name": "Proof of Identity (POI)",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Voter ID (EPIC)",
+                "Driving Licence",
+                "Indian Passport",
+                "Ration Card with photo"
+              ],
+              "notes": "Aadhaar alone covers POI, POA, and DOB if details match."
+            },
+            {
+              "id": "pan_poa",
+              "name": "Proof of Address (POA)",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Electricity / Water / Gas / Telephone Bill (not older than 3 months)",
+                "Bank Account Statement / Passbook (not older than 3 months)",
+                "Voter ID / Passport / Driving Licence"
+              ],
+              "notes": "Address should match your application."
+            },
+            {
+              "id": "pan_dob",
+              "name": "Proof of Date of Birth (DOB)",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card (with full DOB)",
+                "Birth Certificate",
+                "Matriculation (10th) Certificate",
+                "Indian Passport / Driving Licence / Voter ID"
+              ],
+              "notes": "Must show exact DD/MM/YYYY."
+            },
+            {
+              "id": "pan_photo_sign",
+              "name": "2 Passport Photos & Signature (for physical/non-eKYC flow)",
+              "required": false,
+              "condition": "Required if not using paperless Aadhaar e-KYC/e-Sign.",
+              "accepted_options": [
+                "2 recent colour photographs (3.5 cm x 2.5 cm) + signature scan"
+              ],
+              "notes": "Instant e-PAN requires zero paper uploads."
+            }
+          ],
+          "steps": [
+            "Fastest free option (no physical card): Visit incometax.gov.in -> 'Instant e-PAN' -> Enter Aadhaar & OTP (issued in minutes; physical card can be ordered later for ₹50).",
+            "For physical PAN card directly: Visit Protean (onlineservices.nsdl.com) or UTIITSL (pan.utiitsl.com) -> Select Form 49A.",
+            "Choose Aadhaar e-KYC (paperless) or upload scanned POI/POA/DOB + photo/signature.",
+            "Pay ~₹101–₹107 and submit. Physical PAN arrives in ~10–15 days."
+          ]
+        },
+        {
+          "id": "pan_correction",
+          "name": "PAN Correction / Reprint",
+          "fees": "Approx. ₹101–₹107 (₹50 for simple reprint without changes).",
+          "eligibility": "Existing PAN holders wanting to update name, DOB, father's name, photo, signature, or order a replacement card.",
+          "documents": [
+            {
+              "id": "existing_pan_copy",
+              "name": "Existing PAN Number / Copy",
+              "required": true,
+              "accepted_options": [
+                "Copy of existing PAN card or e-PAN / allotment letter"
+              ],
+              "notes": "Do NOT apply for a new PAN if you lost it—use Correction/Reprint."
+            },
+            {
+              "id": "correction_proof",
+              "name": "Supporting Proof for the Field Being Changed",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar / Passport / Gazette Notification (for name change)",
+                "Birth Certificate / 10th Marksheet / Passport (for DOB correction)"
+              ],
+              "notes": "Provide valid proof matching the corrected detail."
+            }
+          ],
+          "steps": [
+            "Visit Protean (NSDL) or UTIITSL PAN portal -> 'Changes or Correction in existing PAN data / Reprint'.",
+            "Enter existing PAN and tick only the fields you want to update.",
+            "Upload supporting proof (or use Aadhaar e-KYC if Aadhaar already has updated details).",
+            "Pay fee and submit."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "voter_id",
+      "name": "Voter ID Card (EPIC)",
+      "portal_name": "Voters' Service Portal (ECI)",
+      "official_url": "https://voters.eci.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "voter id",
+        "voter card",
+        "epic",
+        "nvsp",
+        "eci",
+        "form 6",
+        "form 8",
+        "election card",
+        "voting card"
+      ],
+      "summary": "Register as a new voter (Form 6) or update/transfer your Voter ID details (Form 8) via Election Commission of India.",
+      "clarifying_questions": [
+        "Are you registering as a new voter (Form 6) or correcting/shifting an existing Voter ID (Form 8)?"
+      ],
+      "subtypes": [
+        {
+          "id": "new_voter",
+          "name": "New Voter Registration (Form 6)",
+          "fees": "Free (₹0).",
+          "eligibility": "Indian citizens aged 18+ years who are ordinary residents of the constituency.",
+          "documents": [
+            {
+              "id": "voter_photo",
+              "name": "Recent Passport-size Colour Photograph",
+              "required": true,
+              "accepted_options": [
+                "1 recent passport-size photo (white/light background)"
+              ],
+              "notes": "Upload JPEG/JPG on portal."
+            },
+            {
+              "id": "voter_age_proof",
+              "name": "Proof of Age (DOB)",
+              "required": true,
+              "accepted_options": [
+                "Birth Certificate",
+                "Aadhaar Card",
+                "PAN Card",
+                "Driving Licence",
+                "Class 10th or 12th Certificate (CBSE/ICSE/State Board)",
+                "Indian Passport"
+              ],
+              "notes": "Must clearly show your Date of Birth."
+            },
+            {
+              "id": "voter_residence_proof",
+              "name": "Proof of Ordinary Residence (Address)",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Water / Electricity / Gas Bill (at least 1 year or recent, per ECI Form 6 list)",
+                "Current Passbook of Nationalized/Scheduled Bank or Post Office",
+                "Indian Passport",
+                "Revenue Dept Land Owning Record / Registered Rent or Lease Deed"
+              ],
+              "notes": "If staying with parents and bill is in parent's name, attach relation proof / check BLO verification."
+            }
+          ],
+          "steps": [
+            "Visit voters.eci.gov.in (or Voter Helpline mobile app) and sign up/log in.",
+            "Select 'Fill Form 6 (New registration for general electors)'.",
+            "Enter state, district, assembly constituency, personal details, and upload photo + age proof + address proof.",
+            "Submit and note your Reference ID for tracking.",
+            "A Booth Level Officer (BLO) may verify your residence; once approved, download e-EPIC online and physical EPIC arrives by post."
+          ]
+        },
+        {
+          "id": "voter_correction",
+          "name": "Voter ID Shift / Correction (Form 8)",
+          "fees": "Free (₹0).",
+          "eligibility": "Existing registered voters needing address transfer, name/photo correction, or replacement EPIC.",
+          "documents": [
+            {
+              "id": "epic_number",
+              "name": "Existing EPIC (Voter ID) Number",
+              "required": true,
+              "accepted_options": [
+                "Current EPIC number"
+              ],
+              "notes": "Can search your EPIC number by name on electoralsearch.eci.gov.in."
+            },
+            {
+              "id": "voter_form8_proof",
+              "name": "Proof for Correction / New Residence",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card / Passport / Driving Licence / Utility Bill / Bank Passbook"
+              ],
+              "notes": "Not required if only requesting replacement of damaged card without detail change."
+            }
+          ],
+          "steps": [
+            "Log in at voters.eci.gov.in -> Select 'Form 8'.",
+            "Choose reason (Shifting of residence / Correction of entries / Issue of replacement EPIC).",
+            "Upload supporting document and submit."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aadhaar",
+      "name": "Aadhaar Enrollment & Update",
+      "portal_name": "myAadhaar (UIDAI)",
+      "official_url": "https://myaadhaar.uidai.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "aadhaar",
+        "aadhar",
+        "aadhaar card",
+        "uidai",
+        "myaadhaar",
+        "aadhaar address update",
+        "aadhaar update",
+        "new aadhaar"
+      ],
+      "summary": "Enroll for a new Aadhaar at an Aadhaar Seva Kendra, or update address online via myAadhaar.",
+      "clarifying_questions": [
+        "Do you want a New Aadhaar Enrollment, an Address Update, or Name/DOB/Mobile/Biometric Update?",
+        "Is your current mobile number already linked to Aadhaar (needed for online address update)?"
+      ],
+      "subtypes": [
+        {
+          "id": "address_update",
+          "name": "Aadhaar Address Update (Online / Offline)",
+          "fees": "₹50 (at Aadhaar Kendra or online via myAadhaar; check UIDAI portal for any active free online update window).",
+          "eligibility": "Existing Aadhaar holders (online update requires Aadhaar-linked mobile number for OTP).",
+          "documents": [
+            {
+              "id": "aadhaar_poa",
+              "name": "Valid Proof of Address (POA) OR Head of Family (HoF) Consent",
+              "required": true,
+              "accepted_options": [
+                "Electricity / Water / Gas / Postpaid Telephone Bill (within 3 months)",
+                "Bank Passbook / Statement (stamped/verified or scheduled bank)",
+                "Indian Passport",
+                "Voter ID",
+                "Ration Card",
+                "Registered Rent/Lease Agreement",
+                "Head of Family (HoF) based update: Parent/Spouse Aadhaar + Proof of Relationship (e.g., Birth Certificate / Marriage Certificate / Ration Card)"
+              ],
+              "notes": "HoF-based online address update is super helpful if you moved and don't have bills in your own name!"
+            }
+          ],
+          "steps": [
+            "If mobile is linked: Log in to myaadhaar.uidai.gov.in with Aadhaar + OTP.",
+            "Click 'Address Update' -> Choose Document-based or Head of Family (HoF) based update.",
+            "Enter new address, upload clear scan of POA (or HoF relationship proof + HoF approval), and pay ₹50 (if applicable).",
+            "If mobile is NOT linked: Visit nearest Aadhaar Seva Kendra (book at appointments.uidai.gov.in) with original POA."
+          ]
+        },
+        {
+          "id": "new_or_demographic",
+          "name": "New Enrollment / Name, DOB, Mobile or Biometric Update (In-person)",
+          "fees": "New Enrollment: Free. Demographic/Biometric Update at Kendra: ₹50–₹100.",
+          "eligibility": "Residents of India.",
+          "documents": [
+            {
+              "id": "uidai_poi_poa_dob",
+              "name": "Original POI, POA, and DOB Proof (UIDAI approved list)",
+              "required": true,
+              "accepted_options": [
+                "Indian Passport / Birth Certificate (for child)",
+                "PAN Card / Voter ID / Driving Licence (for POI)",
+                "Utility Bill / Bank Passbook / Ration Card (for POA)",
+                "10th Marksheet / Birth Certificate / Passport (for DOB)"
+              ],
+              "notes": "Mobile number linking/change ALWAYS requires visiting an Aadhaar Seva Kendra in person (no documents required just for mobile update)."
+            }
+          ],
+          "steps": [
+            "Book an appointment at appointments.uidai.gov.in (or walk into an authorized Aadhaar Seva Kendra / Bank / Post Office centre).",
+            "Carry original supporting documents (for Name/DOB/Address/New enrollment; no docs needed for mobile/photo/biometric update).",
+            "Verify biometrics and collect your URN/acknowledgement slip."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "state_certificates",
+      "name": "Income / Domicile / Caste Certificate",
+      "portal_name": "State e-District / ServicePlus Portal",
+      "official_url": "https://serviceonline.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "income certificate",
+        "caste certificate",
+        "domicile certificate",
+        "residence certificate",
+        "e-district",
+        "edistrict",
+        "tehsildar",
+        "obc certificate",
+        "sc st certificate",
+        "ews certificate"
+      ],
+      "summary": "Apply for State-issued certificates (Income, Domicile/Residence, or Caste/EWS) through your State's e-District portal or Tehsil/CSC.",
+      "clarifying_questions": [
+        "Which State are you applying in? (Portals and exact rules vary by State!)",
+        "Which certificate do you need: Income, Domicile/Residence, or Caste/EWS?"
+      ],
+      "subtypes": [
+        {
+          "id": "income_certificate",
+          "name": "Income Certificate",
+          "fees": "Usually ₹15–₹100 (varies by State e-District / CSC charges).",
+          "eligibility": "Residents applying for scholarships, EWS, fee concessions, or welfare schemes.",
+          "documents": [
+            {
+              "id": "inc_id_addr",
+              "name": "Identity & Address Proof",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Voter ID",
+                "Ration Card"
+              ],
+              "notes": "Ration card is frequently asked to verify family members."
+            },
+            {
+              "id": "inc_proof",
+              "name": "Family Income Proof / Self-Declaration",
+              "required": true,
+              "accepted_options": [
+                "Salary Slip / Form 16 (if salaried)",
+                "ITR / Revenue/Patwari/Talathi income report (if self-employed/farmer)",
+                "Signed Self-Declaration Form (downloaded from State e-District portal)"
+              ],
+              "notes": "In many states, Tehsildar/Lekhpal/Talathi field verification is done."
+            },
+            {
+              "id": "inc_photo",
+              "name": "Passport-size Photograph",
+              "required": true,
+              "accepted_options": [
+                "1–2 recent passport-size photos"
+              ],
+              "notes": ""
+            }
+          ],
+          "steps": [
+            "Visit your State's e-District portal (e.g., edistrict.up.gov.in, aaplesarkar.mahaonline.gov.in, edistrict.delhigovt.nic.in, sevasindhu.karnataka.gov.in) or serviceonline.gov.in.",
+            "Register/log in as Citizen (or visit nearest CSC / Jan Seva Kendra).",
+            "Select 'Income Certificate', fill family income details, and upload ID, address, ration card, and income declaration.",
+            "Pay nominal portal fee and track verification by Tehsildar/Revenue officer."
+          ]
+        },
+        {
+          "id": "domicile_certificate",
+          "name": "Domicile / Residence Certificate",
+          "fees": "Usually ₹20–₹100 (varies by State).",
+          "eligibility": "Residents who have lived in the State for the state's minimum required years (commonly 3–15 years depending on state).",
+          "documents": [
+            {
+              "id": "dom_id",
+              "name": "Identity Proof",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Voter ID",
+                "PAN Card / Passport"
+              ],
+              "notes": ""
+            },
+            {
+              "id": "dom_residence_history",
+              "name": "Continuous Residence Proof in the State",
+              "required": true,
+              "accepted_options": [
+                "School Leaving / Bonafide / Education Certificates in the State",
+                "Old Electricity / Water Bills / Property Tax / Ration Card",
+                "Birth Certificate (if born in the State)",
+                "Employer / Landlord / Local Corporator/Sarpanch Residence Certificate (state-specific)"
+              ],
+              "notes": "Check your State's required number of years of residence proof."
+            },
+            {
+              "id": "dom_affidavit",
+              "name": "Self-Declaration / Affidavit",
+              "required": true,
+              "accepted_options": [
+                "Self-declaration form on e-District portal"
+              ],
+              "notes": ""
+            }
+          ],
+          "steps": [
+            "Log in to your State's e-District portal (or visit CSC).",
+            "Select 'Domicile / Residence Certificate' and upload ID + continuous stay proof + self-declaration.",
+            "Wait for Tehsildar/SDM verification and download digitally signed certificate."
+          ]
+        },
+        {
+          "id": "caste_certificate",
+          "name": "Caste / Category Certificate (SC/ST/OBC)",
+          "fees": "Usually ₹20–₹100 (varies by State).",
+          "eligibility": "Citizens belonging to notified SC/ST/OBC communities in the State/Central list.",
+          "documents": [
+            {
+              "id": "caste_id_addr",
+              "name": "Identity & Residence Proof",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card",
+                "Ration Card / Voter ID"
+              ],
+              "notes": ""
+            },
+            {
+              "id": "caste_lineage_proof",
+              "name": "Caste / Lineage Proof",
+              "required": true,
+              "accepted_options": [
+                "Father's / Paternal Relative's Caste Certificate",
+                "School Leaving Certificate / Admission Register mentioning caste",
+                "Old Revenue / Land Records (e.g., 1950/1967 records in states requiring vintage proof)"
+              ],
+              "notes": "For OBC Non-Creamy Layer (NCL), family Income Proof (last 3 years) is also required."
+            }
+          ],
+          "steps": [
+            "Log in to your State's e-District portal -> Select Caste Certificate (State or Central format as needed).",
+            "Upload applicant ID, address proof, father's/lineage caste proof, and self-declaration (plus 3-year income proof for OBC-NCL).",
+            "Submit and track verification by Revenue/Tehsil authority."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ration_card",
+      "name": "Ration Card",
+      "portal_name": "NFSA / State Food & Civil Supplies Portal",
+      "official_url": "https://nfsa.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "ration card",
+        "nfsa",
+        "bpl card",
+        "apl card",
+        "food card",
+        "add member ration card"
+      ],
+      "summary": "Apply for a new Ration Card or add/remove family members through your State Food & Civil Supplies / e-District portal.",
+      "clarifying_questions": [
+        "Which State are you applying from?",
+        "Are you applying for a New Ration Card or adding/removing a family member?"
+      ],
+      "subtypes": [
+        {
+          "id": "new_ration",
+          "name": "New Ration Card",
+          "fees": "Free to ₹50 (varies by State).",
+          "eligibility": "Indian families residing in the State not already listed on another active ration card.",
+          "documents": [
+            {
+              "id": "ration_aadhaar_all",
+              "name": "Aadhaar Cards of ALL Family Members",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card of Head of Family (usually eldest adult woman under NFSA) + all family members"
+              ],
+              "notes": "All members should have active Aadhaar numbers."
+            },
+            {
+              "id": "ration_address",
+              "name": "Proof of Residence",
+              "required": true,
+              "accepted_options": [
+                "Electricity / Water Bill",
+                "LPG Gas Connection Passbook",
+                "Rent Agreement / Property Tax Receipt",
+                "Voter ID / Aadhaar"
+              ],
+              "notes": ""
+            },
+            {
+              "id": "ration_income",
+              "name": "Family Income Proof / Bank Passbook",
+              "required": true,
+              "accepted_options": [
+                "Income Certificate (for Priority/AAY/BPL category)",
+                "Head of Family Bank Passbook (front page)"
+              ],
+              "notes": "Determines card category (PHH / AAY / Non-Priority)."
+            },
+            {
+              "id": "ration_surrender",
+              "name": "Surrender / Deletion Certificate (if previously on parents' card)",
+              "required": false,
+              "condition": "Required if any member's name was previously on another ration card.",
+              "accepted_options": [
+                "Deletion/Surrender Certificate from previous Ration Card"
+              ],
+              "notes": "A person cannot be on two ration cards simultaneously."
+            }
+          ],
+          "steps": [
+            "Visit your State's Food & Civil Supplies portal (linked via nfsa.gov.in) or State e-District / CSC.",
+            "Select 'Apply for New Ration Card' and enter Head of Family + member details.",
+            "Upload Aadhaar cards, address proof, bank passbook, income proof, and surrender certificate (if applicable).",
+            "Submit and track verification by Food Inspector / Tehsil office."
+          ]
+        }
+      ]
+    }
+  ]
+}
