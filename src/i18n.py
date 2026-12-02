@@ -3,6 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TypedDict
+
+
+class UIStrings(TypedDict):
+    app_title: str
+    app_subtitle: str
+    chat_header: str
+    checklist_header: str
+    try_asking: str
+    chat_placeholder: str
+    starters: list[str]
+    checklist_empty: str
+    official_portal: str
+    last_verified: str
+    category_label: str
+    eligibility: str
+    fees: str
+    alternatives: str
+    steps: str
 
 
 @dataclass(frozen=True)
@@ -38,7 +57,7 @@ SCRIPT_RANGES: tuple[tuple[int, int, str], ...] = (
     (0x0900, 0x097F, "hi"),  # Devanagari (Hindi / Marathi)
 )
 
-UI_STRINGS: dict[str, dict[str, object]] = {
+UI_STRINGS: dict[str, UIStrings] = {
     "en": {
         "app_title": "Vazhikatti — Real-Time India Government Document Assistant",
         "app_subtitle": "Ask in English, Hindi, Tamil, or any Indian language about required documents, alternatives, fees, and steps.",
@@ -128,6 +147,6 @@ def resolve_target_language(language_code: str, user_message: str) -> LanguageOp
     return LANGUAGE_BY_CODE.get(language_code, LANGUAGE_BY_CODE["auto"])
 
 
-def get_ui_strings(language_code: str) -> dict[str, object]:
+def get_ui_strings(language_code: str) -> UIStrings:
     """Return UI strings for the chosen language, defaulting to English."""
     return UI_STRINGS.get(language_code, UI_STRINGS["en"])

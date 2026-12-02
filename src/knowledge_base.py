@@ -31,7 +31,7 @@ SUBTYPE_KEYWORDS: dict[str, dict[str, tuple[str, ...]]] = {
         "new_voter": ("new", "fresh", "register", "registration", "form 6", "first time", "नया", "புதிய"),
     },
     "aadhaar": {
-        "address_update": ("address", "shift", "moved", "rent", "hof", "पता", "मुகவரி", "முகவரி"),
+        "address_update": ("address", "shift", "moved", "rent", "hof", "पता", "முகவரி"),
         "new_or_demographic": ("new", "enroll", "enrol", "name", "dob", "mobile", "phone", "biometric", "नाम", "मोबाइल", "பெயர்"),
     },
     "state_certificates": {
@@ -288,6 +288,8 @@ class KnowledgeBase:
     def get_subtype(self, service: dict[str, Any], subtype_id: str | None) -> dict[str, Any]:
         """Fetch a specific subtype by ID, falling back to the first subtype."""
         subtypes = service.get("subtypes", [])
+        if not subtypes:
+            raise ValueError(f"Service {service.get('id')} has no subtypes defined.")
         if subtype_id:
             for st in subtypes:
                 if st["id"] == subtype_id:

@@ -106,7 +106,7 @@ class GovDocAgent:
     def respond(
         self,
         user_message: str,
-        history: list[dict[str, str]] | None = None,
+        history: list[dict[str, Any]] | None = None,
         active_service_id: str | None = None,
         active_subtype_id: str | None = None,
         state: str | None = None,
@@ -137,7 +137,7 @@ class GovDocAgent:
     def prepare_stream(
         self,
         user_message: str,
-        history: list[dict[str, str]] | None = None,
+        history: list[dict[str, Any]] | None = None,
         active_service_id: str | None = None,
         active_subtype_id: str | None = None,
         state: str | None = None,
@@ -164,6 +164,7 @@ class GovDocAgent:
             web_results = self.search_fn(search_query, 5)
 
         if self.llm_client is not None:
+            llm_client = self.llm_client
             messages = self._build_llm_messages(
                 user_message=user_message,
                 history=history,
@@ -185,7 +186,7 @@ class GovDocAgent:
             def _llm_generator() -> Iterator[str]:
                 emitted_any = False
                 try:
-                    for token in self.llm_client.stream_chat(messages):
+                    for token in llm_client.stream_chat(messages):
                         emitted_any = True
                         yield token
                 except LLMProviderError as exc:
@@ -257,7 +258,7 @@ class GovDocAgent:
     def _build_llm_messages(
         self,
         user_message: str,
-        history: list[dict[str, str]],
+        history: list[dict[str, Any]],
         service: dict[str, Any] | None,
         subtype: dict[str, Any] | None,
         web_results: list[SearchResult],
@@ -286,10 +287,12 @@ class GovDocAgent:
                 target_language=target_language,
             )
 
-        messages = [{"role": "system", "content": system_prompt}]
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
         for msg in history[-6:]:
-            if msg.get("role") in ("user", "assistant"):
-                messages.append({"role": msg["role"], "content": msg["content"]})
+            role = msg.get("role")
+            content = msg.get("content")
+            if role in ("user", "assistant") and isinstance(content, str) and content:
+                messages.append({"role": role, "content": content})
         messages.append({"role": "user", "content": user_message})
         return messages
 

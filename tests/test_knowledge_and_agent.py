@@ -6,9 +6,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from src.agent import GovDocAgent
-from src.i18n import detect_language_from_text, resolve_target_language
+from src.i18n import detect_language_from_text, get_ui_strings, resolve_target_language
 from src.knowledge_base import KnowledgeBase
-from src.llm_provider import LLMProviderError
+from src.llm_provider import GeminiProvider, GroqProvider, LLMProviderError, OllamaProvider
 from src.web_search import SearchResult
 
 
@@ -59,11 +59,16 @@ def test_find_service_driving_license_and_subtype() -> None:
 
 def test_find_service_with_common_queries() -> None:
     kb = KnowledgeBase()
-    assert kb.find_service("apply for indian passport")["id"] == "passport"
-    assert kb.find_service("how to get pan card")["id"] == "pan_card"
-    assert kb.find_service("new voter id card")["id"] == "voter_id"
-    assert kb.find_service("aadhaar address update")["id"] == "aadhaar"
-    assert kb.find_service("need income certificate")["id"] == "state_certificates"
+    for query, expected_id in (
+        ("apply for indian passport", "passport"),
+        ("how to get pan card", "pan_card"),
+        ("new voter id card", "voter_id"),
+        ("aadhaar address update", "aadhaar"),
+        ("need income certificate", "state_certificates"),
+    ):
+        svc = kb.find_service(query)
+        assert svc is not None, query
+        assert svc["id"] == expected_id
 
 
 def test_age_filter_marks_form_1a_for_under_40() -> None:
@@ -163,6 +168,9 @@ def test_multilingual_detection_and_service_matching() -> None:
     captured_messages: list[dict[str, str]] = []
 
     class CapturingLLM:
+        def chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> str:
+            return "".join(self.stream_chat(messages, temperature=temperature))
+
         def stream_chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> Iterator[str]:
             captured_messages.extend(messages)
             yield "தமிழ் பதில்"
@@ -172,3 +180,83 @@ def test_multilingual_detection_and_service_matching() -> None:
     assert resp.service_id == "driving_license"
     assert "Tamil (தமிழ்)" in captured_messages[0]["content"]
     assert resp.reply == "தமிழ் பதில்"
+
+
+def test_gemini_payload_normalizes_turns() -> None:
+    provider = GeminiProvider(api_key="test-key")
+    payload = provider._build_payload(
+        messages=[
+            {"role": "system", "content": "sys"},
+            {"role": "assistant", "content": "orphan model msg"},
+            {"role": "user", "content": "u1"},
+            {"role": "user", "content": "u2"},
+            {"role": "assistant", "content": "a1"},
+        ],
+        temperature=0.2,
+    )
+    contents = payload["contents"]
+    assert isinstance(contents, list)
+    assert [c["role"] for c in contents] == ["user", "model"]
+    assert len(contents[0]["parts"]) == 2
+
+
+def test_provider_handles_malformed_and_http_errors(monkeypatch) -> None:
+    class FakeResp:
+        def __init__(self, status_code: int, text: str = "", json_data=None, lines=None) -> None:
+            self.status_code = status_code
+            self.ok = 200 <= status_code < 400
+            self.text = text
+            self.reason = "Error"
+            self._json_data = json_data
+            self._lines = lines or []
+
+        def raise_for_status(self) -> None:
+            if not self.ok:
+                raise RuntimeError(f"HTTP {self.status_code}")
+
+        def json(self):
+            if self._json_data is None:
+                raise ValueError("Invalid JSON")
+            return self._json_data
+
+        def iter_lines(self, decode_unicode: bool = True):
+            return iter(self._lines)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args) -> None:
+            return None
+
+    monkeypatch.setattr("src.llm_provider.requests.get", lambda *a, **kw: FakeResp(200, text="not json"))
+    ok, models, _ = OllamaProvider.check_status("http://localhost:11434")
+    assert ok is False
+    assert models == []
+
+    monkeypatch.setattr(
+        "src.llm_provider.requests.post",
+        lambda *a, **kw: FakeResp(400, json_data={"error": {"message": "Invalid API key"}}),
+    )
+    for provider in (GeminiProvider(api_key="bad"), GroqProvider(api_key="bad")):
+        try:
+            list(provider.stream_chat([{"role": "user", "content": "hi"}]))
+            raise AssertionError("Expected LLMProviderError")
+        except LLMProviderError as exc:
+            assert "Invalid API key" in str(exc)
+
+    monkeypatch.setattr(
+        "src.llm_provider.requests.post",
+        lambda *a, **kw: FakeResp(200, lines=["not-valid-json"]),
+    )
+    try:
+        list(OllamaProvider().stream_chat([{"role": "user", "content": "hi"}]))
+        raise AssertionError("Expected LLMProviderError")
+    except LLMProviderError:
+        pass
+
+
+def test_ui_strings_typed_starters() -> None:
+    for code in ("en", "hi", "ta", "unknown"):
+        ui = get_ui_strings(code)
+        assert isinstance(ui["starters"], list)
+        assert len(ui["starters"]) > 0

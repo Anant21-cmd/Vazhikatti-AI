@@ -193,14 +193,14 @@ def main() -> None:
         st.divider()
         st.subheader("3. Quick Services")
         for svc in kb.list_services():
-            if st.button(svc["name"], key=f"quick_{svc['id']}", use_container_width=True):
+            if st.button(svc["name"], key=f"quick_{svc['id']}", width="stretch"):
                 st.session_state.active_service_id = svc["id"]
                 st.session_state.active_subtype_id = None
                 st.session_state.pending_prompt = f"What documents and steps are needed for {svc['name']}?"
                 st.rerun()
 
         st.divider()
-        if st.button("Reset Conversation", use_container_width=True):
+        if st.button("Reset Conversation", width="stretch"):
             st.session_state.messages = []
             st.session_state.active_service_id = None
             st.session_state.active_subtype_id = None
@@ -240,70 +240,73 @@ def main() -> None:
             subtype_ids = [s["id"] for s in subtypes]
             subtype_names = {s["id"]: s["name"] for s in subtypes}
 
-            current_sub_id = st.session_state.active_subtype_id
-            if current_sub_id not in subtype_ids:
-                current_sub_id = subtype_ids[0]
+            if not subtype_ids:
+                st.warning("No categories available for this service.")
+            else:
+                current_sub_id = st.session_state.active_subtype_id
+                if current_sub_id not in subtype_ids:
+                    current_sub_id = subtype_ids[0]
 
-            chosen_sub_id = st.selectbox(
-                str(ui["category_label"]),
-                options=subtype_ids,
-                index=subtype_ids.index(current_sub_id),
-                format_func=lambda sid: subtype_names[sid],
-                key=f"sub_select_{active_service['id']}",
-            )
-            st.session_state.active_subtype_id = chosen_sub_id
-
-            subtype, docs = kb.get_documents_for_context(active_service, subtype_id=chosen_sub_id, age=user_age)
-
-            st.markdown(f"**{ui['eligibility']}:** {subtype.get('eligibility', 'See portal')}")
-            st.markdown(f"**{ui['fees']}:** {subtype.get('fees', 'See portal')}")
-            st.divider()
-
-            ready_count = 0
-            applicable_count = 0
-            for doc in docs:
-                doc_key = f"{active_service['id']}:{chosen_sub_id}:{doc['id']}"
-                is_applicable = doc.get("applicable_for_user", True)
-                if doc.get("required") and is_applicable:
-                    applicable_count += 1
-
-                badge = "Mandatory" if doc.get("required") else "Conditional"
-                if not is_applicable:
-                    badge = "Not needed for age"
-
-                checked = st.checkbox(
-                    f"{doc['name']} ({badge})",
-                    value=st.session_state.checked_docs.get(doc_key, False),
-                    key=f"chk_{doc_key}",
+                chosen_sub_id = st.selectbox(
+                    ui["category_label"],
+                    options=subtype_ids,
+                    index=subtype_ids.index(current_sub_id),
+                    format_func=lambda sid: subtype_names[sid],
+                    key=f"sub_select_{active_service['id']}",
                 )
-                st.session_state.checked_docs[doc_key] = checked
-                if checked and doc.get("required") and is_applicable:
-                    ready_count += 1
+                st.session_state.active_subtype_id = chosen_sub_id
 
-                with st.expander(str(ui["alternatives"])):
-                    if doc.get("condition"):
-                        st.caption(f"Condition: {doc['condition']}")
-                    for opt in doc.get("accepted_options", []):
-                        st.markdown(f"- {opt}")
-                    if doc.get("notes"):
-                        st.info(doc["notes"])
+                subtype, docs = kb.get_documents_for_context(active_service, subtype_id=chosen_sub_id, age=user_age)
 
-            if applicable_count > 0:
-                st.progress(ready_count / applicable_count, text=f"{ready_count} / {applicable_count} mandatory documents ready")
+                st.markdown(f"**{ui['eligibility']}:** {subtype.get('eligibility', 'See portal')}")
+                st.markdown(f"**{ui['fees']}:** {subtype.get('fees', 'See portal')}")
+                st.divider()
 
-            with st.expander(str(ui["steps"])):
-                for idx, step in enumerate(subtype.get("steps", []), 1):
-                    st.markdown(f"{idx}. {step}")
+                ready_count = 0
+                applicable_count = 0
+                for doc in docs:
+                    doc_key = f"{active_service['id']}:{chosen_sub_id}:{doc['id']}"
+                    is_applicable = doc.get("applicable_for_user", True)
+                    if doc.get("required") and is_applicable:
+                        applicable_count += 1
+
+                    badge = "Mandatory" if doc.get("required") else "Conditional"
+                    if not is_applicable:
+                        badge = "Not needed for age"
+
+                    checked = st.checkbox(
+                        f"{doc['name']} ({badge})",
+                        value=st.session_state.checked_docs.get(doc_key, False),
+                        key=f"chk_{doc_key}",
+                    )
+                    st.session_state.checked_docs[doc_key] = checked
+                    if checked and doc.get("required") and is_applicable:
+                        ready_count += 1
+
+                    with st.expander(ui["alternatives"]):
+                        if doc.get("condition"):
+                            st.caption(f"Condition: {doc['condition']}")
+                        for opt in doc.get("accepted_options", []):
+                            st.markdown(f"- {opt}")
+                        if doc.get("notes"):
+                            st.info(doc["notes"])
+
+                if applicable_count > 0:
+                    st.progress(ready_count / applicable_count, text=f"{ready_count} / {applicable_count} mandatory documents ready")
+
+                with st.expander(ui["steps"]):
+                    for idx, step in enumerate(subtype.get("steps", []), 1):
+                        st.markdown(f"{idx}. {step}")
 
     # Left column: Real-time streaming chat
     with chat_col:
         st.subheader(f"💬 {ui['chat_header']}")
         if not st.session_state.messages:
             st.markdown(f"**{ui['try_asking']}**")
-            starters = list(ui["starters"])
+            starters = ui["starters"]
             cols = st.columns(2)
             for idx, prompt_text in enumerate(starters):
-                if cols[idx % 2].button(prompt_text, key=f"starter_{idx}", use_container_width=True):
+                if cols[idx % 2].button(prompt_text, key=f"starter_{idx}", width="stretch"):
                     st.session_state.pending_prompt = prompt_text
                     st.rerun()
 
@@ -317,9 +320,10 @@ def main() -> None:
                 if msg.get("meta"):
                     st.caption(msg["meta"])
 
-        user_input = st.chat_input(str(ui["chat_placeholder"]))
+        user_input = st.chat_input(ui["chat_placeholder"])
         prompt_to_run = user_input or st.session_state.pending_prompt
-        if prompt_to_run:
+        if prompt_to_run and prompt_to_run.strip():
+            prompt_to_run = prompt_to_run.strip()
             st.session_state.pending_prompt = None
             st.session_state.messages.append({"role": "user", "content": prompt_to_run})
 
@@ -356,6 +360,11 @@ def main() -> None:
                     status.update(label=status_label, state="complete")
 
                 full_reply = st.write_stream(handle.stream())
+                full_reply_text = (
+                    full_reply
+                    if isinstance(full_reply, str)
+                    else "".join(str(part) for part in full_reply)
+                )
 
                 sources_dicts = [
                     {"title": r.title, "url": r.url, "snippet": r.snippet}
@@ -378,7 +387,7 @@ def main() -> None:
             st.session_state.messages.append(
                 {
                     "role": "assistant",
-                    "content": full_reply,
+                    "content": full_reply_text,
                     "sources": sources_dicts,
                     "meta": meta_text,
                 }

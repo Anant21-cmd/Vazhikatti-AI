@@ -5,12 +5,30 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 import json
-from typing import Protocol
+from typing import Any, Protocol
 import requests
 
 
 class LLMProviderError(RuntimeError):
     """Raised when an LLM backend cannot be reached or returns an error."""
+
+
+def _extract_http_error(resp: requests.Response) -> str:
+    """Extract a concise error message from an HTTP error response."""
+    try:
+        data = resp.json()
+        if isinstance(data, dict):
+            err = data.get("error")
+            if isinstance(err, dict) and err.get("message"):
+                return f"HTTP {resp.status_code}: {err['message']}"
+            if isinstance(err, str) and err:
+                return f"HTTP {resp.status_code}: {err}"
+            if data.get("message"):
+                return f"HTTP {resp.status_code}: {data['message']}"
+    except ValueError:
+        pass
+    snippet = resp.text.strip()[:200] if resp.text else resp.reason
+    return f"HTTP {resp.status_code}: {snippet}"
 
 
 class LLMClient(Protocol):
@@ -44,9 +62,9 @@ class OllamaProvider:
             resp = requests.get(url, timeout=3)
             resp.raise_for_status()
             data = resp.json()
-            models = [m["name"] for m in data.get("models", []) if "name" in m]
+            models = [m["name"] for m in data.get("models", []) if isinstance(m, dict) and "name" in m]
             return True, models, "Ollama is running locally."
-        except requests.RequestException as exc:
+        except (requests.RequestException, ValueError, TypeError) as exc:
             return False, [], f"Ollama not reachable at {base_url} ({exc.__class__.__name__})."
 
     def chat(self, messages: list[dict[str, str]], temperature: float = 0.2) -> str:
@@ -70,12 +88,15 @@ class OllamaProvider:
                     raise LLMProviderError(
                         f"Ollama model '{self.model}' was not found locally. Run: ollama pull {self.model}"
                     )
-                resp.raise_for_status()
+                if not resp.ok:
+                    raise LLMProviderError(f"Ollama request failed ({_extract_http_error(resp)}).")
                 emitted = False
                 for raw_line in resp.iter_lines(decode_unicode=True):
                     if not raw_line:
                         continue
                     data = json.loads(raw_line)
+                    if isinstance(data, dict) and data.get("error"):
+                        raise LLMProviderError(f"Ollama error: {data['error']}")
                     token = data.get("message", {}).get("content", "")
                     if token:
                         emitted = True
@@ -88,7 +109,7 @@ class OllamaProvider:
             raise LLMProviderError(
                 f"Could not connect to Ollama at {self.base_url}. Make sure Ollama is installed and running."
             ) from exc
-        except requests.RequestException as exc:
+        except (requests.RequestException, ValueError, TypeError) as exc:
             raise LLMProviderError(f"Ollama request failed: {exc}") from exc
 
 
@@ -102,7 +123,7 @@ class GeminiProvider:
 
     def _build_payload(self, messages: list[dict[str, str]], temperature: float) -> dict[str, object]:
         system_parts: list[str] = []
-        contents: list[dict[str, object]] = []
+        contents: list[dict[str, Any]] = []
         for msg in messages:
             role = msg["role"]
             text = msg["content"]
@@ -110,7 +131,12 @@ class GeminiProvider:
                 system_parts.append(text)
             else:
                 gemini_role = "model" if role == "assistant" else "user"
-                contents.append({"role": gemini_role, "parts": [{"text": text}]})
+                if not contents and gemini_role == "model":
+                    continue
+                if contents and contents[-1]["role"] == gemini_role:
+                    contents[-1]["parts"].append({"text": text})
+                else:
+                    contents.append({"role": gemini_role, "parts": [{"text": text}]})
 
         payload: dict[str, object] = {
             "contents": contents,
@@ -145,7 +171,8 @@ class GeminiProvider:
                 stream=True,
                 timeout=self.timeout_seconds,
             ) as resp:
-                resp.raise_for_status()
+                if not resp.ok:
+                    raise LLMProviderError(f"Gemini request failed ({_extract_http_error(resp)}).")
                 emitted = False
                 for raw_line in resp.iter_lines(decode_unicode=True):
                     if not raw_line or not raw_line.startswith("data:"):
@@ -154,6 +181,10 @@ class GeminiProvider:
                     if not data_str or data_str == "[DONE]":
                         continue
                     data = json.loads(data_str)
+                    if isinstance(data, dict) and data.get("error"):
+                        err = data["error"]
+                        msg = err.get("message", str(err)) if isinstance(err, dict) else str(err)
+                        raise LLMProviderError(f"Gemini error: {msg}")
                     candidates = data.get("candidates", [])
                     if not candidates:
                         continue
@@ -164,7 +195,7 @@ class GeminiProvider:
                         yield text
                 if not emitted:
                     raise LLMProviderError("Gemini returned an empty response.")
-        except requests.RequestException as exc:
+        except (requests.RequestException, ValueError, TypeError) as exc:
             raise LLMProviderError(f"Gemini request failed: {exc}") from exc
 
 
@@ -199,7 +230,8 @@ class GroqProvider:
         }
         try:
             with requests.post(url, headers=headers, json=payload, stream=True, timeout=self.timeout_seconds) as resp:
-                resp.raise_for_status()
+                if not resp.ok:
+                    raise LLMProviderError(f"Groq request failed ({_extract_http_error(resp)}).")
                 emitted = False
                 for raw_line in resp.iter_lines(decode_unicode=True):
                     if not raw_line or not raw_line.startswith("data:"):
@@ -208,6 +240,10 @@ class GroqProvider:
                     if data_str == "[DONE]":
                         break
                     data = json.loads(data_str)
+                    if isinstance(data, dict) and data.get("error"):
+                        err = data["error"]
+                        msg = err.get("message", str(err)) if isinstance(err, dict) else str(err)
+                        raise LLMProviderError(f"Groq error: {msg}")
                     choices = data.get("choices", [])
                     if not choices:
                         continue
@@ -217,7 +253,7 @@ class GroqProvider:
                         yield token
                 if not emitted:
                     raise LLMProviderError("Groq returned an empty response.")
-        except requests.RequestException as exc:
+        except (requests.RequestException, ValueError, TypeError) as exc:
             raise LLMProviderError(f"Groq request failed: {exc}") from exc
 
 

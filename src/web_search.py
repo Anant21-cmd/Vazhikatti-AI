@@ -85,6 +85,7 @@ def _ddg_html_search(query: str, max_results: int = 5, timeout_seconds: int = 8)
     resp.raise_for_status()
     parser = _DDGHtmlParser()
     parser.feed(resp.text)
+    parser.close()
     return parser.results[:max_results]
 
 
