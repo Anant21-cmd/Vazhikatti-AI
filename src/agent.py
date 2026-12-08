@@ -334,9 +334,64 @@ class GovDocAgent:
             return self._offline_service_menu(web_results)
 
         q = user_message.lower()
-        asking_missing = any(phrase in q for phrase in ("don't have", "dont have", "do not have", "missing", "without", "alternative", "instead"))
-        asking_fees = any(word in q for word in ("fee", "fees", "cost", "charge", "price", "how much"))
-        asking_steps = any(word in q for word in ("step", "how to apply", "process", "procedure", "apply online"))
+        asking_missing = any(
+            phrase in q
+            for phrase in (
+                "don't have",
+                "dont have",
+                "do not have",
+                "missing",
+                "without",
+                "alternative",
+                "instead",
+                "மாற்று",
+                "இல்லை",
+                "विकल्प",
+                "न हो",
+                "ప్రత్యామ్నాయాలు",
+                "ಪರ್ಯಾಯ",
+                "ബദൽ",
+                "বিকল্প",
+                "पर्याय",
+                "વિકલ્પ",
+            )
+        )
+        asking_fees = any(
+            word in q
+            for word in (
+                "fee",
+                "fees",
+                "cost",
+                "charge",
+                "price",
+                "how much",
+                "கட்டணம்",
+                "शुल्क",
+                "రుసుము",
+                "ಶುಲ್ಕ",
+                "ഫീസ്",
+                "ফি",
+                "ફી",
+            )
+        )
+        asking_steps = any(
+            word in q
+            for word in (
+                "step",
+                "how to apply",
+                "process",
+                "procedure",
+                "apply online",
+                "படிப்படியாக",
+                "प्रक्रिया",
+                "విధానం",
+                "ಹಂತ",
+                "ഘട്ടം",
+                "ধাপে",
+                "टप्प्याटप्प्याने",
+                "તબક્કાવાર",
+            )
+        )
 
         lines: list[str] = [
             f"### {service['name']} — {subtype['name']}",

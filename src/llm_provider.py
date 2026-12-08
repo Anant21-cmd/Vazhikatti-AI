@@ -80,7 +80,12 @@ class OllamaProvider:
             "model": self.model,
             "messages": messages,
             "stream": True,
-            "options": {"temperature": temperature},
+            "options": {
+                "temperature": temperature,
+                "repeat_penalty": 1.18,
+                "repeat_last_n": 64,
+                "num_predict": 900,
+            },
         }
         try:
             with requests.post(url, json=payload, stream=True, timeout=self.timeout_seconds) as resp:

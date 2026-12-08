@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#13223D"/>
+      <stop offset="100%" stop-color="#09101F"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="arrowGrad" x1="40" y1="88" x2="92" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bgGrad)" stroke="url(#ringGrad)" stroke-width="4"/>
+  <!-- Stylized Government Document -->
+  <path d="M36 30C36 26.686 38.686 24 42 24H70L88 42V94C88 97.314 85.314 100 82 100H42C38.686 100 36 97.314 36 94V30Z" fill="#0F172A" stroke="#7DD3FC" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M70 24V42H88" fill="#1E293B" stroke="#7DD3FC" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Saffron accent bar -->
+  <rect x="46" y="42" width="18" height="4.5" rx="2.25" fill="#F59E0B"/>
+  <rect x="46" y="52" width="28" height="4" rx="2" fill="#94A3B8" fill-opacity="0.65"/>
+  <!-- Compass Pathfinder Needle ("Vazhikatti" Guide) -->
+  <path d="M47 84L80 51M80 51H61M80 51V70" stroke="url(#arrowGrad)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="47" cy="84" r="5" fill="#F59E0B"/>
+</svg>

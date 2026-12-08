@@ -31,7 +31,21 @@ SUBTYPE_KEYWORDS: dict[str, dict[str, tuple[str, ...]]] = {
         "new_voter": ("new", "fresh", "register", "registration", "form 6", "first time", "नया", "புதிய"),
     },
     "aadhaar": {
-        "address_update": ("address", "shift", "moved", "rent", "hof", "पता", "முகவரி"),
+        "address_update": (
+            "address",
+            "shift",
+            "moved",
+            "rent",
+            "hof",
+            "पता",
+            "முகவரி",
+            "చిరునామా",
+            "ವಿಳಾಸ",
+            "വിലാസം",
+            "ঠিকানা",
+            "पत्ता",
+            "સરનામું",
+        ),
         "new_or_demographic": ("new", "enroll", "enrol", "name", "dob", "mobile", "phone", "biometric", "नाम", "मोबाइल", "பெயர்"),
     },
     "state_certificates": {
@@ -69,6 +83,8 @@ MULTILINGUAL_ALIASES: dict[str, tuple[str, ...]] = {
     "pan_card": (
         "पैन कार्ड",
         "पैन",
+        "पॅन कार्ड",
+        "पॅन",
         "பான் கார்டு",
         "பான் அட்டை",
         "పాన్ కార్డ్",
@@ -80,6 +96,7 @@ MULTILINGUAL_ALIASES: dict[str, tuple[str, ...]] = {
     "voter_id": (
         "वोटर आईडी",
         "मतदाता पहचान पत्र",
+        "मतदार ओळखपत्र",
         "वोटर कार्ड",
         "வாக்காளர் அடையாள அட்டை",
         "வோட்டர் ஐடி",

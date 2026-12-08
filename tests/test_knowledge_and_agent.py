@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from src.agent import GovDocAgent
-from src.i18n import detect_language_from_text, get_ui_strings, resolve_target_language
+from src.i18n import SUPPORTED_LANGUAGES, detect_language_from_text, get_ui_strings, resolve_target_language
 from src.knowledge_base import KnowledgeBase
 from src.llm_provider import GeminiProvider, GroqProvider, LLMProviderError, OllamaProvider
 from src.web_search import SearchResult
@@ -256,7 +256,25 @@ def test_provider_handles_malformed_and_http_errors(monkeypatch) -> None:
 
 
 def test_ui_strings_typed_starters() -> None:
-    for code in ("en", "hi", "ta", "unknown"):
-        ui = get_ui_strings(code)
+    assert SUPPORTED_LANGUAGES[0].code == "ta"
+    assert all(lang.code != "auto" for lang in SUPPORTED_LANGUAGES)
+    kb = KnowledgeBase()
+    service_ids = {s["id"] for s in kb.list_services()}
+    for lang in SUPPORTED_LANGUAGES:
+        if lang.code == "auto":
+            continue
+        ui = get_ui_strings(lang.code)
         assert isinstance(ui["starters"], list)
         assert len(ui["starters"]) > 0
+        assert set(ui["service_labels"].keys()) == service_ids
+        assert ui["all_services_btn"]
+        assert ui["followup_missing"]
+        assert ui["followup_fees"]
+        assert ui["followup_steps"]
+        if lang.code != "en":
+            assert ui["app_title"] != get_ui_strings("en")["app_title"]
+            assert ui["chat_header"] != get_ui_strings("en")["chat_header"]
+            assert ui["checklist_header"] != get_ui_strings("en")["checklist_header"]
+    # Auto mode adapts UI strings when fallback_text is in a non-English script
+    auto_te = get_ui_strings("auto", fallback_text="డ్రైవింగ్ లైసెన్స్ కోసం ఏ పత్రాలు కావాలి?")
+    assert auto_te["chat_header"] == get_ui_strings("te")["chat_header"]
