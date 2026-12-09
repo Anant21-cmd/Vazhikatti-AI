@@ -171,3 +171,50 @@ def test_voice_command_ticks_and_unticks_multilingual_docs() -> None:
     )
     assert res_neg["action"] == "unticked"
     assert checked["driving_license:learners_licence:address_proof"] is False
+
+
+
+def test_all_states_and_toolkit_localization() -> None:
+    import app
+    from src.i18n import SUPPORTED_LANGUAGES, get_toolkit_strings
+
+    for state in app.INDIAN_STATES:
+        if state == "Not specified":
+            assert get_state_overlay(state) is None
+        else:
+            ov = get_state_overlay(state)
+            assert ov is not None
+            assert ov["edistrict_url"].startswith("https://")
+            assert ov["verifying_chain"]
+
+    for lang in SUPPORTED_LANGUAGES:
+        tk = get_toolkit_strings(lang.code)
+        assert tk["roadmap_title"]
+        assert tk["scam_title"]
+        assert tk["rescue_title"]
+        if lang.code != "en":
+            assert tk["mode_roadmap"] != get_toolkit_strings("en")["mode_roadmap"]
+
+
+
+def test_localized_toolkit_data_labels() -> None:
+    from src.toolkit import (
+        LIFE_EVENTS,
+        LOCALIZED_HOUSEHOLD_ASSETS,
+        LOCALIZED_LIFE_EVENT_TITLES,
+        LOCALIZED_OWNABLE_DOCS,
+        LOCALIZED_RESCUE_TITLES,
+        LOCALIZED_TARGET_SERVICES,
+        OWNABLE_DOCS,
+        TARGET_SERVICES,
+        get_localized_label,
+    )
+
+    for lang in ("ta", "hi"):
+        assert set(LOCALIZED_LIFE_EVENT_TITLES[lang].keys()) == set(LIFE_EVENTS.keys())
+        assert set(LOCALIZED_OWNABLE_DOCS[lang].keys()) == set(OWNABLE_DOCS.keys())
+        assert set(LOCALIZED_TARGET_SERVICES[lang].keys()) == set(TARGET_SERVICES.keys())
+        assert set(LOCALIZED_RESCUE_TITLES[lang].keys()) == set(RESCUE_PLAYBOOKS.keys())
+        assert len(LOCALIZED_HOUSEHOLD_ASSETS[lang]) >= 8
+    assert get_localized_label(LOCALIZED_LIFE_EVENT_TITLES, "ta", "turned_18", "fallback") != "fallback"
+    assert get_localized_label(LOCALIZED_LIFE_EVENT_TITLES, "te", "turned_18", "fallback") == "fallback"

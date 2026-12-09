@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import hmac
+import importlib
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -27,6 +29,11 @@ class UserProfile:
     preferred_lang: str = "ta"
     preferred_state: str = "Not specified"
     checked_docs: dict[str, bool] | None = None
+    chat_history: list[dict[str, Any]] | None = None
+    active_service_id: str | None = None
+    active_subtype_id: str | None = None
+    life_event_id: str = "turned_18"
+    household_assets: list[str] | None = None
     is_guest: bool = False
 
 
@@ -60,17 +67,33 @@ def _verify_password(password: str, stored_hash: str) -> bool:
 
 
 class LocalAuthStore:
-    """Manages local user accounts and saved document checklists in SQLite."""
+    """Manages user accounts and saved progress in local SQLite or optional PostgreSQL (DATABASE_URL)."""
 
-    def __init__(self, db_path: Path | str = DEFAULT_DB_PATH) -> None:
+    def __init__(self, db_path: Path | str = DEFAULT_DB_PATH, database_url: str | None = None) -> None:
         self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        env_url = (database_url if database_url is not None else os.getenv("DATABASE_URL", "")).strip()
+        self.database_url = env_url
+        self._pg_mod: Any = None
+        if self.database_url.startswith(("postgres://", "postgresql://")):
+            try:
+                self._pg_mod = importlib.import_module("psycopg")
+            except ImportError:
+                self._pg_mod = None
+        self.backend = "postgres" if self._pg_mod is not None else "sqlite"
+        if self.backend == "sqlite":
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self) -> Any:
+        if self.backend == "postgres":
+            rows_mod = importlib.import_module("psycopg.rows")
+            return self._pg_mod.connect(self.database_url, row_factory=rows_mod.dict_row)
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
+
+    def _sql(self, query: str) -> str:
+        return query.replace("?", "%s") if self.backend == "postgres" else query
 
     def _init_schema(self) -> None:
         with self._connect() as conn:
@@ -83,10 +106,32 @@ class LocalAuthStore:
                     preferred_lang TEXT NOT NULL DEFAULT 'ta',
                     preferred_state TEXT NOT NULL DEFAULT 'Not specified',
                     checked_docs_json TEXT NOT NULL DEFAULT '{}',
+                    chat_history_json TEXT NOT NULL DEFAULT '[]',
+                    active_service_id TEXT,
+                    active_subtype_id TEXT,
+                    life_event_id TEXT NOT NULL DEFAULT 'turned_18',
+                    household_assets_json TEXT NOT NULL DEFAULT '[]',
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )
                 """
             )
+            migrations = {
+                "chat_history_json": "TEXT NOT NULL DEFAULT '[]'",
+                "active_service_id": "TEXT",
+                "active_subtype_id": "TEXT",
+                "life_event_id": "TEXT NOT NULL DEFAULT 'turned_18'",
+                "household_assets_json": "TEXT NOT NULL DEFAULT '[]'",
+            }
+            if self.backend == "postgres":
+                for col_name, col_def in migrations.items():
+                    conn.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
+            else:
+                existing_cols = {
+                    row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()
+                }
+                for col_name, col_def in migrations.items():
+                    if col_name not in existing_cols:
+                        conn.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
             conn.commit()
 
     def register_user(
@@ -113,15 +158,19 @@ class LocalAuthStore:
         try:
             with self._connect() as conn:
                 conn.execute(
-                    """
-                    INSERT INTO users (username, full_name, password_hash, preferred_lang, preferred_state, checked_docs_json)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    """,
+                    self._sql(
+                        """
+                        INSERT INTO users (username, full_name, password_hash, preferred_lang, preferred_state, checked_docs_json)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """
+                    ),
                     (clean_user, clean_name, pw_hash, preferred_lang, preferred_state, "{}"),
                 )
                 conn.commit()
-        except sqlite3.IntegrityError:
-            return AuthResult(ok=False, message="An account with this username/email already exists.")
+        except Exception as exc:
+            if "unique" in str(exc).lower() or isinstance(exc, sqlite3.IntegrityError):
+                return AuthResult(ok=False, message="An account with this username/email already exists.")
+            raise
 
         return AuthResult(
             ok=True,
@@ -143,7 +192,14 @@ class LocalAuthStore:
 
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT username, full_name, password_hash, preferred_lang, preferred_state, checked_docs_json FROM users WHERE username = ?",
+                self._sql(
+                    """
+                    SELECT username, full_name, password_hash, preferred_lang, preferred_state,
+                           checked_docs_json, chat_history_json, active_service_id, active_subtype_id,
+                           life_event_id, household_assets_json
+                    FROM users WHERE username = ?
+                    """
+                ),
                 (clean_user,),
             ).fetchone()
 
@@ -156,6 +212,18 @@ class LocalAuthStore:
         except ValueError:
             checked_docs = {}
 
+        try:
+            raw_chat = json.loads(row["chat_history_json"] or "[]")
+            chat_history = [m for m in raw_chat if isinstance(m, dict)] if isinstance(raw_chat, list) else []
+        except ValueError:
+            chat_history = []
+
+        try:
+            raw_assets = json.loads(row["household_assets_json"] or "[]")
+            household_assets = [str(a) for a in raw_assets] if isinstance(raw_assets, list) else []
+        except ValueError:
+            household_assets = []
+
         return AuthResult(
             ok=True,
             message="Signed in successfully.",
@@ -165,6 +233,11 @@ class LocalAuthStore:
                 preferred_lang=row["preferred_lang"],
                 preferred_state=row["preferred_state"],
                 checked_docs=checked_docs,
+                chat_history=chat_history,
+                active_service_id=row["active_service_id"],
+                active_subtype_id=row["active_subtype_id"],
+                life_event_id=row["life_event_id"] or "turned_18",
+                household_assets=household_assets,
             ),
         )
 
@@ -174,16 +247,37 @@ class LocalAuthStore:
         preferred_lang: str,
         preferred_state: str,
         checked_docs: dict[str, Any],
+        chat_history: list[dict[str, Any]] | None = None,
+        active_service_id: str | None = None,
+        active_subtype_id: str | None = None,
+        life_event_id: str = "turned_18",
+        household_assets: list[str] | None = None,
     ) -> None:
-        """Persist user's language, State/UT, and checklist progress."""
+        """Persist user's language, State/UT, checklist, chat history, and roadmap progress."""
         clean_docs = {str(k): bool(v) for k, v in checked_docs.items() if v}
+        clean_chat = (chat_history or [])[-30:]
+        clean_assets = list(household_assets or [])
         with self._connect() as conn:
             conn.execute(
-                """
-                UPDATE users
-                SET preferred_lang = ?, preferred_state = ?, checked_docs_json = ?
-                WHERE username = ?
-                """,
-                (preferred_lang, preferred_state, json.dumps(clean_docs), username),
+                self._sql(
+                    """
+                    UPDATE users
+                    SET preferred_lang = ?, preferred_state = ?, checked_docs_json = ?,
+                        chat_history_json = ?, active_service_id = ?, active_subtype_id = ?,
+                        life_event_id = ?, household_assets_json = ?
+                    WHERE username = ?
+                    """
+                ),
+                (
+                    preferred_lang,
+                    preferred_state,
+                    json.dumps(clean_docs),
+                    json.dumps(clean_chat),
+                    active_service_id,
+                    active_subtype_id,
+                    life_event_id,
+                    json.dumps(clean_assets),
+                    username,
+                ),
             )
             conn.commit()

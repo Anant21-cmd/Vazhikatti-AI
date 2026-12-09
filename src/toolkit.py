@@ -97,14 +97,143 @@ STATE_OVERLAYS: dict[str, dict[str, Any]] = {
         "fee_note": "Sachivalayam / MeeSeva fee is typically ₹35–₹45.",
         "rto_note": "AP Transport uses Sarathi / AP Transport e-Pragati flows.",
     },
+    "Bihar": {
+        "edistrict_name": "RTPS Bihar (ServicePlus)",
+        "edistrict_url": "https://serviceonline.bihar.gov.in",
+        "verifying_chain": "Rajaswa Karamchari -> Circle Officer (CO) / BDO -> SDO",
+        "domicile_rule": "Bihar Niwas Praman Patra (Residence) is issued online via RTPS ServicePlus with 10-day SLA.",
+        "fee_note": "RTPS online portal fee is free (₹0) for citizens.",
+        "rto_note": "Bihar DTOs use Sarathi Parivahan.",
+    },
+    "Rajasthan": {
+        "edistrict_name": "e-Mitra Rajasthan",
+        "edistrict_url": "https://emitra.rajasthan.gov.in",
+        "verifying_chain": "Patwari -> Tehsildar / SDO",
+        "domicile_rule": "Rajasthan Bonafide Residence (Mool Niwas) requires Jan Aadhaar / Aadhaar + 10-year residence proof.",
+        "fee_note": "e-Mitra service fee is typically ₹30–₹50.",
+        "rto_note": "Rajasthan RTOs use Sarathi Parivahan.",
+    },
+    "Madhya Pradesh": {
+        "edistrict_name": "MP e-District / Lok Seva Kendra",
+        "edistrict_url": "https://mpedistrict.gov.in",
+        "verifying_chain": "Patwari -> Tehsildar / Naib Tehsildar",
+        "domicile_rule": "MP Niwasi Praman Patra typically requires 10 years of residence or 3 years of schooling/property in MP.",
+        "fee_note": "Lok Seva Kendra fee is typically ₹30–₹40 (free via citizen login).",
+        "rto_note": "MP RTOs use Sarathi Parivahan.",
+    },
+    "Haryana": {
+        "edistrict_name": "Saral Haryana (Antyodaya-SARAL)",
+        "edistrict_url": "https://saralharyana.gov.in",
+        "verifying_chain": "Patwari -> Tehsildar (with Parivar Pehchan Patra / PPP)",
+        "domicile_rule": "Haryana Resident Certificate requires Family ID (PPP) + 15 years residence or State schooling.",
+        "fee_note": "Saral portal service fee is typically ₹10–₹30.",
+        "rto_note": "Haryana RTOs use Sarathi Parivahan.",
+    },
+    "Punjab": {
+        "edistrict_name": "e-Sewa Punjab / Connect Punjab",
+        "edistrict_url": "https://esewa.punjab.gov.in",
+        "verifying_chain": "Patwari -> Tehsildar / Naib Tehsildar",
+        "domicile_rule": "Punjab Residence Certificate requires 5+ years of residence proof or property/schooling in Punjab.",
+        "fee_note": "Sewa Kendra facilitation fee is typically ₹50–₹85.",
+        "rto_note": "Punjab RTOs use Sarathi Parivahan.",
+    },
+    "Odisha": {
+        "edistrict_name": "e-District Odisha",
+        "edistrict_url": "https://edistrict.odisha.gov.in",
+        "verifying_chain": "RI (Revenue Inspector) -> Tahsildar",
+        "domicile_rule": "Odisha Resident/Nativity Certificate commonly requires 15 years of continuous residence or parental nativity.",
+        "fee_note": "Citizen portal fee is free (₹0) to ₹30 at Mo Seba Kendra.",
+        "rto_note": "Odisha RTOs use Sarathi Parivahan.",
+    },
+    "Assam": {
+        "edistrict_name": "Sewa Setu Assam (RTPS)",
+        "edistrict_url": "https://rtps.assam.gov.in",
+        "verifying_chain": "Lat Mandal -> Circle Officer -> DC / ADC (for PRC)",
+        "domicile_rule": "Assam Permanent Residence Certificate (PRC) requires 20+ years residence / land & electoral roll proof.",
+        "fee_note": "Sewa Setu online fee is typically ₹30–₹50.",
+        "rto_note": "Assam DTOs use Sarathi Parivahan.",
+    },
+    "Jharkhand": {
+        "edistrict_name": "Jharsewa (e-District Jharkhand)",
+        "edistrict_url": "https://jharsewa.jharkhand.gov.in",
+        "verifying_chain": "Karamchari -> Circle Inspector -> Circle Officer (CO) -> SDO",
+        "domicile_rule": "Jharkhand Local Resident Certificate follows State 1932/1985/residential cut-off norms.",
+        "fee_note": "Pragya Kendra / portal fee is typically ₹30–₹50.",
+        "rto_note": "Jharkhand DTOs use Sarathi Parivahan.",
+    },
+    "Chhattisgarh": {
+        "edistrict_name": "CG e-District",
+        "edistrict_url": "https://edistrict.cgstate.gov.in",
+        "verifying_chain": "Patwari -> Tehsildar",
+        "domicile_rule": "Chhattisgarh Niwas Praman Patra typically requires 15 years residence or State education.",
+        "fee_note": "Choice Centre fee is typically ₹30.",
+        "rto_note": "CG RTOs use Sarathi Parivahan.",
+    },
+    "Uttarakhand": {
+        "edistrict_name": "Apuni Sarkar Uttarakhand",
+        "edistrict_url": "https://eservices.uk.gov.in",
+        "verifying_chain": "Patwari / Lekhpal -> Tehsildar -> SDM",
+        "domicile_rule": "Uttarakhand Permanent Residence (Sthai Niwas) typically requires 15 years continuous residence.",
+        "fee_note": "Apuni Sarkar portal fee is typically ₹30.",
+        "rto_note": "Uttarakhand RTOs use Sarathi Parivahan.",
+    },
+    "Himachal Pradesh": {
+        "edistrict_name": "e-District Himachal Pradesh",
+        "edistrict_url": "https://edistrict.hp.gov.in",
+        "verifying_chain": "Patwari -> Tehsildar / Naib Tehsildar",
+        "domicile_rule": "Himachal Bonafide Certificate typically requires 15–20 years continuous residence in HP.",
+        "fee_note": "Lok Mitra Kendra fee is typically ₹20–₹40.",
+        "rto_note": "HP RTOs use Sarathi Parivahan.",
+    },
+    "Jammu & Kashmir": {
+        "edistrict_name": "Jan Sugam J&K (e-Unnat)",
+        "edistrict_url": "https://jansugam.jk.gov.in",
+        "verifying_chain": "Patwari -> Tehsildar",
+        "domicile_rule": "J&K Domicile Certificate requires 15 years residence or 7 years + Class 10/12 exam in J&K (or PRC).",
+        "fee_note": "Online portal application is free (₹0) to ₹10.",
+        "rto_note": "J&K RTOs use Sarathi Parivahan.",
+    },
+    "Goa": {
+        "edistrict_name": "Goa Online",
+        "edistrict_url": "https://goaonline.gov.in",
+        "verifying_chain": "Talathi -> Mamlatdar",
+        "domicile_rule": "Goa Residence Certificate commonly requires 15 years continuous residence proof.",
+        "fee_note": "Goa Online portal fee is typically ₹20–₹50.",
+        "rto_note": "Goa RTOs use Sarathi Parivahan.",
+    },
+    "Chandigarh": {
+        "edistrict_name": "e-Sampark Chandigarh",
+        "edistrict_url": "https://sampark.chd.nic.in",
+        "verifying_chain": "Tehsildar / SDM (UT Administration)",
+        "domicile_rule": "Chandigarh Residence Certificate requires 5+ years residence proof in UT Chandigarh.",
+        "fee_note": "e-Sampark fee is typically ₹30–₹50.",
+        "rto_note": "Chandigarh RLA uses Sarathi Parivahan.",
+    },
+    "Puducherry": {
+        "edistrict_name": "e-District Puducherry",
+        "edistrict_url": "https://edistrict.py.gov.in",
+        "verifying_chain": "VAO -> Revenue Inspector -> Tahsildar",
+        "domicile_rule": "Puducherry Residence/Nativity Certificate generally requires 5 continuous years of residence.",
+        "fee_note": "Common Service Centre fee is typically ₹25–₹50.",
+        "rto_note": "Puducherry Transport Dept uses Sarathi Parivahan.",
+    },
+}
+
+DEFAULT_SERVICEPLUS_OVERLAY: dict[str, Any] = {
+    "edistrict_name": "State ServicePlus / e-District",
+    "edistrict_url": "https://serviceonline.gov.in",
+    "verifying_chain": "Local Revenue Officer (Patwari / Mandal / VAO) -> Tehsildar / SDM",
+    "domicile_rule": "Residence/Domicile years vary by State/UT (commonly 3–15 years); check your State ServicePlus portal.",
+    "fee_note": "Official portal/CSC fees are typically ₹0–₹100.",
+    "rto_note": "Uses Parivahan Sarathi (sarathi.parivahan.gov.in) for DL services.",
 }
 
 
 def get_state_overlay(state: str | None) -> dict[str, Any] | None:
-    """Return structured State/UT portal, officer chain, and rule overlay if available."""
+    """Return structured State/UT portal, officer chain, and rule overlay."""
     if not state or state == "Not specified":
         return None
-    return STATE_OVERLAYS.get(state)
+    return STATE_OVERLAYS.get(state, DEFAULT_SERVICEPLUS_OVERLAY)
 
 
 # ---------------- 2. CROSS-SERVICE DOCUMENT DEPENDENCY SOLVER ----------------
@@ -1036,6 +1165,10 @@ OFFICIAL_SERVICE_INFO: dict[str, dict[str, Any]] = {
     "aadhaar": {"name": "Aadhaar (UIDAI)", "url": "https://myaadhaar.uidai.gov.in", "max_official_fee": 100},
     "state_certificates": {"name": "State e-District Certificates", "url": "https://serviceonline.gov.in", "max_official_fee": 100},
     "ration_card": {"name": "Ration Card (NFSA)", "url": "https://nfsa.gov.in", "max_official_fee": 50},
+    "birth_marriage_cert": {"name": "Birth & Marriage Certificate (CRS)", "url": "https://dc.crsorgi.gov.in", "max_official_fee": 500},
+    "epfo_uan": {"name": "EPFO / PF & UAN KYC", "url": "https://unifiedportal-mem.epfindia.gov.in", "max_official_fee": 0},
+    "pm_kisan": {"name": "PM-KISAN Samman Nidhi", "url": "https://pmkisan.gov.in", "max_official_fee": 0},
+    "scholarship_nsp": {"name": "National Scholarship Portal (NSP)", "url": "https://scholarships.gov.in", "max_official_fee": 0},
 }
 
 GOV_BRAND_KEYWORDS = (
@@ -1251,3 +1384,123 @@ def apply_voice_command_to_checklist(
         if d.get("applicable_for_user", True) and not checked_map.get(f"{service_id}:{subtype_id}:{d['id']}", False)
     ]
     return {"updated": updated, "missing": missing, "action": "unticked" if is_negative else "ticked"}
+
+
+
+# ---------------- 9. LOCALIZED TOOLKIT CONTENT (TAMIL & HINDI + FALLBACK) ----------------
+
+LOCALIZED_LIFE_EVENT_TITLES: dict[str, dict[str, str]] = {
+    "ta": {
+        "turned_18": "18 வயது பூர்த்தி (புதிய குடிமகன் தொகுப்பு)",
+        "moved_city": "புதிய நகரத்திற்கு இடம்பெயர்வு (வாடகை வீடு)",
+        "newborn_child": "பிறந்த குழந்தை & சிறார் ஆவணங்கள்",
+        "marriage_update": "திருமணத்திற்குப் பின் பெயர் / முகவரி மாற்றம்",
+        "senior_60_plus": "மூத்த குடிமக்கள் (60+) புதுப்பிப்பு & சலுகைகள்",
+    },
+    "hi": {
+        "turned_18": "18 वर्ष पूर्ण (वयस्क नागरिक स्टार्टर पैक)",
+        "moved_city": "नए शहर में स्थानांतरण (किराए का घर)",
+        "newborn_child": "नवजात शिशु और नाबालिग पहचान पैक",
+        "marriage_update": "विवाह के बाद नाम / पता / परिवार अपडेट",
+        "senior_60_plus": "वरिष्ठ नागरिक (60+) नवीनीकरण और छूट",
+    },
+}
+
+LOCALIZED_HOUSEHOLD_ASSETS: dict[str, dict[str, str]] = {
+    "ta": {
+        "aadhaar_mobile": "உங்கள் ஆதாரில் செயலில் உள்ள மொபைல் (OTP) இணைக்கப்பட்டுள்ளது",
+        "parent_spouse_aadhaar": "பெற்றோர் / வாழ்க்கைத் துணை ஆதார் (OTP உடன்)",
+        "tenth_cert": "10-ஆம் வகுப்பு மதிப்பெண் சான்றிதழ்",
+        "birth_cert": "பிறப்பு சான்றிதழ் (நகராட்சி / CRS)",
+        "marriage_cert": "பதிவு செய்யப்பட்ட திருமண சான்றிதழ்",
+        "parents_passports": "பெற்றோர் இருவரின் செல்லுபடியாகும் பாஸ்போர்ட்",
+        "parent_ration_card": "குடும்ப / பெற்றோரின் ரேஷன் கார்டு",
+        "learners_licence": "30+ நாட்களாக உள்ள பழகுநர் உரிமம் (LL)",
+    },
+    "hi": {
+        "aadhaar_mobile": "आपके आधार से सक्रिय मोबाइल नंबर (OTP) जुड़ा है",
+        "parent_spouse_aadhaar": "माता-पिता / जीवनसाथी का आधार (OTP सहित)",
+        "tenth_cert": "कक्षा 10वीं / SSC मार्कशीट",
+        "birth_cert": "जन्म प्रमाण पत्र (नगर निगम / CRS)",
+        "marriage_cert": "पंजीकृत विवाह प्रमाण पत्र",
+        "parents_passports": "माता-पिता दोनों के वैध पासपोर्ट",
+        "parent_ration_card": "परिवार / माता-पिता का राशन कार्ड",
+        "learners_licence": "30+ दिन पुराना वैध लर्निंग लाइसेंस (LL)",
+    },
+}
+
+LOCALIZED_OWNABLE_DOCS: dict[str, dict[str, str]] = {
+    "ta": {
+        "aadhaar_active": "ஆதார் கார்டு (செயலில் உள்ள மொபைல் OTP)",
+        "aadhaar_old_addr": "ஆதார் கார்டு (பழைய முகவரி, மொபைல் இணைப்பு)",
+        "parent_aadhaar": "பெற்றோர் / துணை ஆதார் (தற்போதைய முகவரி)",
+        "tenth_cert": "10-ஆம் வகுப்பு மதிப்பெண் சான்றிதழ்",
+        "birth_cert": "பிறப்பு சான்றிதழ்",
+        "pan_card": "பான் கார்டு",
+        "voter_id": "வாக்காளர் அட்டை (EPIC)",
+        "utility_bill": "மின் / குடிநீர் / எரிவாயு ரசீது (<3 மாதம்)",
+        "rent_agreement": "பதிவு செய்யப்பட்ட வாடகை ஒப்பந்தம்",
+        "bank_passbook": "வங்கி பாஸ்புக் (புகைப்படம் & முகவரியுடன்)",
+        "ration_card": "ரேஷன் கார்டு",
+        "passport": "இந்திய பாஸ்போர்ட்",
+        "learners_licence": "செல்லுபடியாகும் பழகுநர் உரிமம் (30+ நாட்கள்)",
+    },
+    "hi": {
+        "aadhaar_active": "आधार कार्ड (सक्रिय मोबाइल OTP सहित)",
+        "aadhaar_old_addr": "आधार कार्ड (पुराना पता, मोबाइल लिंक)",
+        "parent_aadhaar": "माता-पिता / जीवनसाथी का आधार (वर्तमान पता)",
+        "tenth_cert": "कक्षा 10वीं / SSC मार्कशीट",
+        "birth_cert": "जन्म प्रमाण पत्र",
+        "pan_card": "पैन कार्ड",
+        "voter_id": "वोटर आईडी (EPIC)",
+        "utility_bill": "बिजली / पानी / गैस बिल (<3 माह)",
+        "rent_agreement": "पंजीकृत किराया समझौता",
+        "bank_passbook": "बैंक पासबुक (फोटो और पता सहित)",
+        "ration_card": "राशन कार्ड",
+        "passport": "भारतीय पासपोर्ट",
+        "learners_licence": "वैध लर्निंग लाइसेंस (30+ दिन पुराना)",
+    },
+}
+
+LOCALIZED_TARGET_SERVICES: dict[str, dict[str, str]] = {
+    "ta": {
+        "driving_license_ll": "ஓட்டுநர் உரிமம் (பழகுநர் உரிமம் - LL)",
+        "driving_license_dl": "நிரந்தர ஓட்டுநர் உரிமம் (Permanent DL)",
+        "passport_fresh": "புதிய இந்திய பாஸ்போர்ட் (வயது 18+)",
+        "pan_instant": "உடனடி இ-பான் / பான் கார்டு",
+        "voter_new": "வாக்காளர் அட்டை (Form 6)",
+        "aadhaar_addr": "ஆதார் முகவரி மாற்றம்",
+        "income_cert": "வருமான சான்றிதழ்",
+    },
+    "hi": {
+        "driving_license_ll": "ड्राइविंग लाइसेंस (लर्निंग लाइसेंस - LL)",
+        "driving_license_dl": "स्थायी ड्राइविंग लाइसेंस (Permanent DL)",
+        "passport_fresh": "नया भारतीय पासपोर्ट (वयस्क)",
+        "pan_instant": "इंस्टेंट ई-पैन / पैन कार्ड",
+        "voter_new": "वोटर आईडी (Form 6)",
+        "aadhaar_addr": "आधार पता अपडेट",
+        "income_cert": "आय प्रमाण पत्र",
+    },
+}
+
+LOCALIZED_RESCUE_TITLES: dict[str, dict[str, str]] = {
+    "ta": {
+        "passport_pv_adverse": "பாஸ்போர்ட்: காவல்துறை சரிபார்ப்பு (PV) நிலுவை / சிக்கல்",
+        "dl_ll_expired": "ஓட்டுநர் உரிமம்: LL காலாவதி (180 நாட்களுக்குப் பின்)",
+        "pan_aadhaar_mismatch": "பான்–ஆதார் இணைப்பு தோல்வி (பெயர் / பிறந்த தேதி பிழை)",
+        "aadhaar_no_mobile": "ஆதார்: மொபைல் எண் இணைக்கப்படவில்லை / நிராகரிப்பு",
+        "state_cert_delay": "மாநில சான்றிதழ் தாமதம் / வருவாய் அலுவலக நிறுத்தம்",
+    },
+    "hi": {
+        "passport_pv_adverse": "पासपोर्ट: पुलिस वेरिफिकेशन (PV) लंबित / प्रतिकूल",
+        "dl_ll_expired": "ड्राइविंग लाइसेंस: लर्निंग लाइसेंस समाप्त (180 दिन बाद)",
+        "pan_aadhaar_mismatch": "पैन–आधार लिंक विफल (नाम / जन्मतिथि अंतर)",
+        "aadhaar_no_mobile": "आधार: मोबाइल नंबर लिंक नहीं / अस्वीकृत",
+        "state_cert_delay": "राज्य प्रमाण पत्र देरी / तहसील कार्यालय पर रुका",
+    },
+}
+
+
+def get_localized_label(table: dict[str, dict[str, str]], lang: str, key: str, default: str) -> str:
+    """Return a localized label for Tamil/Hindi or fall back cleanly to English default."""
+    return table.get(lang, {}).get(key, default)

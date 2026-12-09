@@ -13,7 +13,7 @@ import streamlit.components.v1 as components
 
 from src.agent import GovDocAgent
 from src.auth import LocalAuthStore, UserProfile
-from src.i18n import LANGUAGE_BY_CODE, SUPPORTED_LANGUAGES, get_auth_strings, get_ui_strings
+from src.i18n import LANGUAGE_BY_CODE, SUPPORTED_LANGUAGES, get_auth_strings, get_toolkit_strings, get_ui_strings
 from src.knowledge_base import KnowledgeBase
 from src.llm_provider import OllamaProvider, create_llm_client
 from src.toolkit import (
@@ -30,7 +30,13 @@ from src.toolkit import (
     build_life_event_roadmap,
     build_printable_pack_html,
     check_and_optimize_upload,
+    get_localized_label,
     get_state_overlay,
+    LOCALIZED_HOUSEHOLD_ASSETS,
+    LOCALIZED_LIFE_EVENT_TITLES,
+    LOCALIZED_OWNABLE_DOCS,
+    LOCALIZED_RESCUE_TITLES,
+    LOCALIZED_TARGET_SERVICES,
     solve_unlock_path,
     verify_portal_or_message,
 )
@@ -81,6 +87,10 @@ SHORT_SERVICE_LABELS = {
     "aadhaar": "Aadhaar Card",
     "state_certificates": "State Certificates",
     "ration_card": "Ration Card",
+    "birth_marriage_cert": "Birth / Marriage Cert",
+    "epfo_uan": "EPFO / PF & UAN",
+    "pm_kisan": "PM-KISAN",
+    "scholarship_nsp": "NSP Scholarship",
 }
 
 
@@ -91,7 +101,8 @@ def load_kb() -> KnowledgeBase:
 
 @st.cache_resource
 def load_auth_store() -> LocalAuthStore:
-    return LocalAuthStore()
+    db_url = get_config("DATABASE_URL", "")
+    return LocalAuthStore(database_url=db_url)
 
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -172,13 +183,15 @@ def inject_custom_css() -> None:
             background: transparent !important;
             height: 2.5rem !important;
         }
+        section[data-testid="stMain"] > div[data-testid="stMainBlockContainer"],
         .block-container,
         [data-testid="stMainBlockContainer"] {
-            padding-top: 1.5rem !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-top: 1.15rem !important;
             padding-bottom: 0.5rem !important;
-            padding-left: 1.75rem !important;
-            padding-right: 1.75rem !important;
-            max-width: 1360px;
+            padding-left: 1.5rem !important;
+            padding-right: 1.5rem !important;
         }
         [data-testid="stAppDeployButton"],
         [data-testid="stHeaderActionElements"] {
@@ -192,6 +205,16 @@ def inject_custom_css() -> None:
         section[data-testid="stSidebar"] .block-container {
             padding-top: 1.25rem !important;
             padding-bottom: 1.25rem !important;
+        }
+        @media (max-width: 1120px) {
+            [data-testid="stHorizontalBlock"]:has([data-testid="stTabs"]) {
+                flex-wrap: wrap !important;
+            }
+            [data-testid="stHorizontalBlock"]:has([data-testid="stTabs"]) > [data-testid="stColumn"] {
+                width: 100% !important;
+                flex: 1 1 100% !important;
+                min-width: 100% !important;
+            }
         }
 
         /* Prevent button text truncation across suggestion, service & portal buttons */
@@ -236,18 +259,18 @@ def inject_custom_css() -> None:
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 0.65rem;
-            padding-bottom: 0.55rem;
-            margin-bottom: 0.65rem;
+            gap: 0.5rem;
+            padding-bottom: 0.4rem;
+            margin-bottom: 0.45rem;
             border-bottom: 1px solid rgba(148, 163, 184, 0.16);
         }
         h1.vz-title,
         .stMarkdown h1.vz-title {
             margin: 0 !important;
             padding: 0 !important;
-            font-size: 1.3rem !important;
+            font-size: 1.2rem !important;
             font-weight: 700 !important;
-            line-height: 1.3 !important;
+            line-height: 1.25 !important;
             letter-spacing: -0.015em !important;
             color: #F8FAFC !important;
         }
@@ -588,20 +611,27 @@ def render_voice_widget(
 
 
 def _apply_authenticated_user(user: UserProfile) -> None:
-    """Load authenticated user preferences and saved checklist into session state."""
+    """Load authenticated user preferences, chat history, roadmap, and checklist into session state."""
     st.session_state.auth_user = user
     st.session_state.checked_docs = dict(user.checked_docs or {})
-    st.session_state.messages = []
-    st.session_state.active_service_id = None
-    st.session_state.active_subtype_id = None
+    st.session_state.messages = list(user.chat_history or [])
+    st.session_state.active_service_id = user.active_service_id
+    st.session_state.active_subtype_id = user.active_subtype_id
     st.session_state.pending_prompt = None
     st.session_state.last_web_results = []
     st.session_state["ui_lang"] = user.preferred_lang if user.preferred_lang in LANGUAGE_BY_CODE else "ta"
     st.session_state["ui_state"] = user.preferred_state if user.preferred_state in INDIAN_STATES else "Not specified"
+    st.session_state["life_event_select"] = user.life_event_id if user.life_event_id in LIFE_EVENTS else "turned_18"
+    st.session_state["life_event_assets"] = [a for a in (user.household_assets or []) if a in HOUSEHOLD_ASSETS]
     st.session_state.last_saved_snapshot = (
         user.preferred_lang,
         user.preferred_state,
         tuple(sorted((k, bool(v)) for k, v in (user.checked_docs or {}).items() if v)),
+        len(st.session_state.messages),
+        user.active_service_id,
+        user.active_subtype_id,
+        st.session_state["life_event_select"],
+        tuple(sorted(st.session_state["life_event_assets"])),
     )
 
 
@@ -726,6 +756,7 @@ def main() -> None:
         )
         ui = get_ui_strings(selected_lang, fallback_text=last_user_text)
         auth_ui = get_auth_strings(selected_lang)
+        tk_ui = get_toolkit_strings(selected_lang)
 
         logo_34 = get_logo_html(36)
         st.markdown(
@@ -880,11 +911,11 @@ def main() -> None:
     raw_prompt = user_input or st.session_state.pending_prompt
     prompt_to_run = raw_prompt.strip() if raw_prompt and raw_prompt.strip() else ""
 
-    chat_col, checklist_col = st.columns([1.4, 1.0], gap="medium")
+    chat_col, checklist_col = st.columns([1.18, 1.0], gap="medium")
 
     # Right column: Independently scrollable 4-tab Citizen Workbench Card
     with checklist_col:
-        with st.container(height=440, border=True):
+        with st.container(height=395, border=True):
             tab_check, tab_path, tab_preflight, tab_rescue = st.tabs(
                 [
                     ui["tab_checklist"],
@@ -902,8 +933,8 @@ def main() -> None:
                         f"""
                         <div class="vz-meta-box">
                             <strong>{html.escape(user_state or '')} — {html.escape(state_overlay['edistrict_name'])}</strong><br/>
-                            <small><strong>Officers:</strong> {html.escape(state_overlay['verifying_chain'])}<br/>
-                            <strong>Portal:</strong> <a href="{html.escape(state_overlay['edistrict_url'])}" target="_blank">{html.escape(state_overlay['edistrict_url'])}</a><br/>
+                            <small><strong>{html.escape(tk_ui['officers_label'])}</strong> {html.escape(state_overlay['verifying_chain'])}<br/>
+                            <strong>{html.escape(tk_ui['portal_label'])}</strong> <a href="{html.escape(state_overlay['edistrict_url'])}" target="_blank">{html.escape(state_overlay['edistrict_url'])}</a><br/>
                             {html.escape(state_overlay['fee_note'])}</small>
                         </div>
                         """,
@@ -929,21 +960,21 @@ def main() -> None:
                                 st.session_state.pending_prompt = f"What documents and steps are needed for {svc['name']}?"
                                 st.rerun()
                 else:
-                    hdr_left, hdr_right = st.columns([1.45, 1.0], vertical_alignment="center")
-                    with hdr_left:
-                        st.markdown(f"**{active_service['name']}**")
-                        st.caption(f"{ui['last_verified']}: {active_service.get('last_verified', 'N/A')}")
-                    with hdr_right:
+                    st.markdown(f"**{active_service['name']}**")
+                    st.caption(f"{ui['last_verified']}: {active_service.get('last_verified', 'N/A')}")
+                    act_left, act_right = st.columns([1.0, 1.0], gap="small")
+                    with act_left:
                         if st.button(ui["all_services_btn"], key="back_to_services", width="stretch"):
                             st.session_state.active_service_id = None
                             st.session_state.active_subtype_id = None
                             st.rerun()
-                    st.link_button(
-                        f"{ui['official_portal']}: {active_service['portal_name']}",
-                        active_service["official_url"],
-                        icon=":material/open_in_new:",
-                        width="stretch",
-                    )
+                    with act_right:
+                        st.link_button(
+                            ui["official_portal"],
+                            active_service["official_url"],
+                            icon=":material/open_in_new:",
+                            width="stretch",
+                        )
 
                     subtypes = active_service.get("subtypes", [])
                     subtype_ids = [s["id"] for s in subtypes]
@@ -1086,24 +1117,24 @@ def main() -> None:
             with tab_path:
                 planner_mode = st.radio(
                     "Planner Mode",
-                    ["Life-Event Family Roadmap", "Missing Doc Unblocker"],
+                    [tk_ui["mode_roadmap"], tk_ui["mode_unblocker"]],
                     horizontal=True,
                     label_visibility="collapsed",
                     key="planner_mode_radio",
                 )
-                if planner_mode == "Life-Event Family Roadmap":
-                    st.markdown("**Life-Event & Family Document Orchestrator**")
-                    st.caption("Sequences multi-person dependencies, waiting windows (30-day/180-day), and total ₹ budget.")
+                if planner_mode == tk_ui["mode_roadmap"]:
+                    st.markdown(f"**{tk_ui['roadmap_title']}**")
+                    st.caption(tk_ui["roadmap_caption"])
                     event_id = st.selectbox(
-                        "Life Event",
+                        tk_ui["life_event_label"],
                         options=list(LIFE_EVENTS.keys()),
-                        format_func=lambda k: LIFE_EVENTS[k]["title"],
+                        format_func=lambda k: get_localized_label(LOCALIZED_LIFE_EVENT_TITLES, selected_lang, k, LIFE_EVENTS[k]["title"]),
                         key="life_event_select",
                     )
                     owned_assets = st.multiselect(
-                        "What your household ALREADY has",
+                        tk_ui["household_assets_label"],
                         options=list(HOUSEHOLD_ASSETS.keys()),
-                        format_func=lambda k: HOUSEHOLD_ASSETS[k],
+                        format_func=lambda k: get_localized_label(LOCALIZED_HOUSEHOLD_ASSETS, selected_lang, k, HOUSEHOLD_ASSETS[k]),
                         key="life_event_assets",
                     )
                     roadmap = build_life_event_roadmap(event_id, set(owned_assets), state=user_state)
@@ -1119,25 +1150,25 @@ def main() -> None:
                             f"<small>{html.escape(step['note'])}</small>",
                             unsafe_allow_html=True,
                         )
-                    if st.button("Send Family Roadmap to AI Chat", key="send_roadmap_chat", width="stretch"):
+                    if st.button(tk_ui["send_roadmap_btn"], key="send_roadmap_chat", width="stretch"):
                         steps_text = "; ".join(f"{s['day']}: {s['title']} ({s['portal']})" for s in roadmap["steps"])
                         st.session_state.pending_prompt = (
                             f"Explain this family roadmap for '{roadmap['event_title']}' step-by-step: {steps_text}"
                         )
                         st.rerun()
                 else:
-                    st.markdown("**Document Dependency Unblocker**")
-                    st.caption("Select what you already have to compute the shortest legal path.")
+                    st.markdown(f"**{tk_ui['unblocker_title']}**")
+                    st.caption(tk_ui["unblocker_caption"])
                     target_id = st.selectbox(
-                        "Target Document / Service",
+                        tk_ui["target_label"],
                         options=list(TARGET_SERVICES.keys()),
-                        format_func=lambda k: TARGET_SERVICES[k],
+                        format_func=lambda k: get_localized_label(LOCALIZED_TARGET_SERVICES, selected_lang, k, TARGET_SERVICES[k]),
                         key="unblocker_target",
                     )
                     owned_ids = st.multiselect(
-                        "Documents you ALREADY have",
+                        tk_ui["owned_label"],
                         options=list(OWNABLE_DOCS.keys()),
-                        format_func=lambda k: OWNABLE_DOCS[k],
+                        format_func=lambda k: get_localized_label(LOCALIZED_OWNABLE_DOCS, selected_lang, k, OWNABLE_DOCS[k]),
                         key="unblocker_owned",
                     )
                     plan = solve_unlock_path(set(owned_ids), target_id, state=user_state)
@@ -1151,7 +1182,7 @@ def main() -> None:
                                 f"`{step.portal}` · {step.cost_and_time}  \n"
                                 f"*{step.tip}*"
                             )
-                        if st.button("Explain this path in Chat", key="explain_unlock_path", width="stretch"):
+                        if st.button(tk_ui["explain_path_btn"], key="explain_unlock_path", width="stretch"):
                             step_summary = "; ".join(f"{i}. {s.title} ({s.portal})" for i, s in enumerate(plan["steps"], 1))
                             st.session_state.pending_prompt = (
                                 f"Explain step-by-step how I can get {TARGET_SERVICES[target_id]} using this path: {step_summary}"
@@ -1166,27 +1197,27 @@ def main() -> None:
             with tab_preflight:
                 shield_mode = st.radio(
                     "Shield Mode",
-                    ["Fake-Portal & Fee Scam Shield", "Name/DOB & Photo Pre-Check"],
+                    [tk_ui["mode_scam"], tk_ui["mode_preflight"]],
                     horizontal=True,
                     label_visibility="collapsed",
                     key="shield_mode_radio",
                 )
-                if shield_mode == "Fake-Portal & Fee Scam Shield":
-                    st.markdown("**Sarkari Scam & Fake-Portal Shield**")
-                    st.caption("Paste any URL, SMS, WhatsApp forward, or agent fee quote to verify against official `.gov.in` portals & fees.")
+                if shield_mode == tk_ui["mode_scam"]:
+                    st.markdown(f"**{tk_ui['scam_title']}**")
+                    st.caption(tk_ui["scam_caption"])
                     suspect_text = st.text_area(
-                        "URL, SMS, or Agent Quote",
+                        tk_ui["scam_input_label"],
                         key="scam_text",
                         height=76,
                         placeholder="e.g. https://parivahansewa-online.com or 'Pay Rs 1200 for Voter ID'",
                     )
                     claimed_svc = st.selectbox(
-                        "Claimed Service",
+                        tk_ui["claimed_service_label"],
                         options=[""] + list(OFFICIAL_SERVICE_INFO.keys()),
                         format_func=lambda k: "General / Auto-detect" if not k else OFFICIAL_SERVICE_INFO[k]["name"],
                         key="scam_service",
                     )
-                    quoted_fee = st.number_input("Quoted Fee (₹)", min_value=0, max_value=100000, value=0, step=50, key="scam_fee")
+                    quoted_fee = st.number_input(tk_ui["quoted_fee_label"], min_value=0, max_value=100000, value=0, step=50, key="scam_fee")
                     if suspect_text.strip() or quoted_fee > 0:
                         verdict = verify_portal_or_message(
                             suspect_text,
@@ -1194,29 +1225,29 @@ def main() -> None:
                             quoted_fee_inr=int(quoted_fee) if quoted_fee > 0 else None,
                         )
                         if verdict["risk"] == "scam":
-                            st.error("**HIGH SCAM / PHISHING RISK** — Do NOT pay or enter Aadhaar/OTP!")
+                            st.error(tk_ui["verdict_scam"])
                         elif verdict["risk"] == "overcharge":
-                            st.warning("**OVERCHARGE ALERT** — Agent fee is above official government portal rates.")
+                            st.warning(tk_ui["verdict_overcharge"])
                         elif verdict["risk"] == "caution":
-                            st.warning("**UNOFFICIAL / CAUTION** — Verify on an official `.gov.in` portal first.")
+                            st.warning(tk_ui["verdict_caution"])
                         else:
-                            st.success("**LOOKS OFFICIAL** — Domain/fee matches verified government rules.")
+                            st.success(tk_ui["verdict_safe"])
 
                         for finding in verdict["findings"]:
                             st.markdown(f"- {finding}")
                         if verdict["recommended_portal"]:
                             rec = verdict["recommended_portal"]
                             st.link_button(
-                                f"Use Official Portal: {rec['name']}",
+                                f"{tk_ui['use_official_btn']}: {rec['name']}",
                                 rec["url"],
                                 icon=":material/verified_user:",
                                 width="stretch",
                             )
                 else:
-                    st.markdown("**Local Pre-Flight Check (100% On-Device)**")
-                    st.caption("Checks name/DOB mismatches and resizes scans locally—nothing is uploaded externally.")
+                    st.markdown(f"**{tk_ui['preflight_title']}**")
+                    st.caption(tk_ui["preflight_caption"])
 
-                    with st.expander("1. Name & DOB Mismatch Check", expanded=True):
+                    with st.expander(tk_ui["mismatch_section"], expanded=True):
                         c1, c2 = st.columns(2)
                         n1 = c1.text_input("Name on Doc 1 (e.g. Aadhaar)", key="pf_n1", placeholder="Karthik S")
                         d1 = c2.text_input("DOB on Doc 1", key="pf_d1", placeholder="15/08/2001 or 2001")
@@ -1231,7 +1262,7 @@ def main() -> None:
                                     box_fn = st.error if issue["severity"] == "high" else st.warning
                                     box_fn(f"**{issue['title']}**: {issue['detail']}\n\n*Fix:* {issue['fix']}")
 
-                    with st.expander("2. Local Photo / Signature Spec Optimizer", expanded=False):
+                    with st.expander(tk_ui["photo_section"], expanded=False):
                         preset_id = st.selectbox(
                             "Portal Preset",
                             options=list(PORTAL_UPLOAD_PRESETS.keys()),
@@ -1268,27 +1299,27 @@ def main() -> None:
 
             # -------- TAB 4: Stuck / Rejection Rescue Workflows --------
             with tab_rescue:
-                st.markdown("**Stuck or Rejected? Rescue Playbooks**")
+                st.markdown(f"**{tk_ui['rescue_title']}**")
                 scenario_id = st.selectbox(
-                    "Select bottleneck",
+                    tk_ui["rescue_select"],
                     options=list(RESCUE_PLAYBOOKS.keys()),
-                    format_func=lambda k: RESCUE_PLAYBOOKS[k]["title"],
+                    format_func=lambda k: get_localized_label(LOCALIZED_RESCUE_TITLES, selected_lang, k, RESCUE_PLAYBOOKS[k]["title"]),
                     key="rescue_select",
                 )
                 pb = RESCUE_PLAYBOOKS[scenario_id]
-                st.caption(f"**Why it happens:** {pb['cause']}")
+                st.caption(f"**{tk_ui['rescue_cause']}** {pb['cause']}")
                 for idx, step in enumerate(pb["steps"], 1):
                     st.markdown(f"{idx}. {step}")
-                st.info(f"**Escalation:** {pb['escalation']}")
-                if st.button("Ask AI about my stuck case", key="ask_rescue_ai", width="stretch"):
+                st.info(f"**{tk_ui['rescue_escalation']}** {pb['escalation']}")
+                if st.button(tk_ui["ask_rescue_btn"], key="ask_rescue_ai", width="stretch"):
                     st.session_state.pending_prompt = f"My application is stuck: {pb['title']}. What exact documents and steps do I need to fix it?"
                     st.rerun()
 
     # Left column: Independently scrollable Conversation & Prompt Starters
     with chat_col:
-        chat_box = st.container(height=440, border=True, autoscroll=True)
+        st.markdown(f"**{ui['chat_header']}**")
+        chat_box = st.container(height=360, border=True, autoscroll=True)
         with chat_box:
-            st.subheader(ui["chat_header"])
             if not st.session_state.messages and not prompt_to_run:
                 st.markdown(f'<div class="vz-section-label">{html.escape(ui["try_asking"])}</div>', unsafe_allow_html=True)
                 for idx, prompt_text in enumerate(ui["starters"]):
@@ -1309,14 +1340,13 @@ def main() -> None:
                         render_voice_widget(str(msg["content"]), selected_lang)
 
             if st.session_state.messages and st.session_state.active_service_id and not prompt_to_run:
-                fu_cols = st.columns(3, gap="small")
                 followups = [
                     ("missing", ui["followup_missing"]),
                     ("fees", ui["followup_fees"]),
                     ("steps", ui["followup_steps"]),
                 ]
-                for f_idx, (f_key, f_text) in enumerate(followups):
-                    if fu_cols[f_idx].button(f_text, key=f"followup_{f_key}", width="stretch"):
+                for f_key, f_text in followups:
+                    if st.button(f_text, key=f"followup_{f_key}", width="stretch"):
                         st.session_state.pending_prompt = f_text
                         st.rerun()
 
@@ -1399,19 +1429,33 @@ def main() -> None:
             }
         )
         if not current_user.is_guest:
+            cur_event = st.session_state.get("life_event_select", "turned_18")
+            cur_assets = list(st.session_state.get("life_event_assets", []))
             auth_store.save_user_state(
                 current_user.username,
                 preferred_lang=selected_lang,
                 preferred_state=selected_state,
                 checked_docs=st.session_state.checked_docs,
+                chat_history=st.session_state.messages,
+                active_service_id=st.session_state.active_service_id,
+                active_subtype_id=st.session_state.active_subtype_id,
+                life_event_id=cur_event,
+                household_assets=cur_assets,
             )
         st.rerun()
 
     if not current_user.is_guest:
+        cur_event = st.session_state.get("life_event_select", "turned_18")
+        cur_assets = list(st.session_state.get("life_event_assets", []))
         snapshot = (
             selected_lang,
             selected_state,
             tuple(sorted((k, bool(v)) for k, v in st.session_state.checked_docs.items() if v)),
+            len(st.session_state.messages),
+            st.session_state.active_service_id,
+            st.session_state.active_subtype_id,
+            cur_event,
+            tuple(sorted(cur_assets)),
         )
         if snapshot != st.session_state.last_saved_snapshot:
             auth_store.save_user_state(
@@ -1419,6 +1463,11 @@ def main() -> None:
                 preferred_lang=selected_lang,
                 preferred_state=selected_state,
                 checked_docs=st.session_state.checked_docs,
+                chat_history=st.session_state.messages,
+                active_service_id=st.session_state.active_service_id,
+                active_subtype_id=st.session_state.active_subtype_id,
+                life_event_id=cur_event,
+                household_assets=cur_assets,
             )
             st.session_state.last_saved_snapshot = snapshot
 

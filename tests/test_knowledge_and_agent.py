@@ -278,3 +278,42 @@ def test_ui_strings_typed_starters() -> None:
     # Auto mode adapts UI strings when fallback_text is in a non-English script
     auto_te = get_ui_strings("auto", fallback_text="డ్రైవింగ్ లైసెన్స్ కోసం ఏ పత్రాలు కావాలి?")
     assert auto_te["chat_header"] == get_ui_strings("te")["chat_header"]
+
+
+
+def test_agent_switches_from_active_service_to_unlisted_scheme() -> None:
+    kb = KnowledgeBase()
+    agent = GovDocAgent(
+        kb=kb,
+        llm_client=FakeSuccessLLM(tokens=("Ayushman ", "guide")),
+        provider_name="ollama",
+        enable_web_search=True,
+        search_fn=fake_web_search,
+    )
+    resp = agent.respond(
+        "What documents are needed for Ayushman Bharat card?",
+        active_service_id="driving_license",
+        active_subtype_id="learners_licence",
+    )
+    assert resp.service_id is None
+    assert len(resp.web_results) == 1
+    assert resp.reply == "Ayushman guide"
+
+
+def test_new_services_and_tamil_offline_localization() -> None:
+    kb = KnowledgeBase()
+    assert len(kb.list_services()) == 11
+    for query, expected_id in (
+        ("how to register birth certificate", "birth_marriage_cert"),
+        ("epfo uan kyc pf withdrawal", "epfo_uan"),
+        ("pm kisan registration documents", "pm_kisan"),
+        ("nsp scholarship otr documents", "scholarship_nsp"),
+    ):
+        svc = kb.find_service(query)
+        assert svc is not None, query
+        assert svc["id"] == expected_id
+
+    agent = GovDocAgent(kb=kb, llm_client=None, provider_name="offline", enable_web_search=False)
+    ta_resp = agent.respond("What documents do I need for a Driving Licence?", language="ta")
+    assert "கட்டாயம்" in ta_resp.reply
+    assert "அதிகாரப்பூர்வ இணையதளம்" in ta_resp.reply

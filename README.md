@@ -1,14 +1,18 @@
 # Vazhikatti — India Government Services & Document AI Agent
 
-A local-first Python + Streamlit AI agent that helps Indian citizens discover **exact required documents, accepted alternatives, fees, eligibility, and step-by-step application procedures** for government services (Driving Licence, Passport, PAN Card, Voter ID, Aadhaar, State Income/Domicile/Caste Certificates, and Ration Card).
+A local-first Python + Streamlit AI agent that helps Indian citizens discover **exact required documents, accepted alternatives, fees, eligibility, and step-by-step application procedures** for 11 government services (Driving Licence, Passport, PAN Card, Voter ID, Aadhaar, State Income/Domicile/Caste Certificates, Ration Card, Birth/Marriage Certificate, EPFO/UAN KYC, PM-KISAN, and National Scholarship Portal).
 
 ## Features
-- **Grounded Knowledge Base (`data/services.json`)**: Prevents LLM hallucinations by grounding responses in structured, verified service checklists and official `.gov.in` links.
+- **Grounded Knowledge Base (`data/services.json`)**: 11 verified Indian government services with official `.gov.in` links, age-based rules, and accepted document alternatives.
+- **4-Tab Citizen Workbench (`src/toolkit.py`)**:
+  - **Checklist + State Overlays + Printable CSC Pack**: All-India State/UT verifying officer & e-District overlays plus downloadable HTML pre-fill packs.
+  - **Planner (Life-Event Family Roadmap & Doc Unblocker)**: Day-by-day household critical path (`Just Turned 18`, `Moved Cities`, `Newborn`, `Marriage`, `Senior 60+`) and shortest legal unlock-path solver.
+  - **Shield & Check**: Fake-portal / fee-scam URL & SMS verifier plus 100% on-device Name/DOB mismatch checker and `Pillow` photo/signature compressor.
+  - **Rescue Playbooks**: Step-by-step recovery guides for stuck or rejected applications.
+- **Voice Input & 9 Indian Languages (`src/i18n.py`)**: Tamil-first UI localized across 9 Indian languages with inline mic dictation next to the chat send arrow, voice-to-checklist auto-ticking, and read-aloud support.
+- **Local Login & Saved Progress (`src/auth.py`)**: Salted PBKDF2 SQLite accounts (`data/users.db`) saving language, State/UT, checklist progress, chat history, and roadmap state, plus 1-click Guest mode and optional PostgreSQL (`DATABASE_URL`) persistence for cloud deployments.
 - **100% Local-First**:
-  - Defaults to **Ollama** (local & free LLM).
-  - Includes an **Offline Smart Guide** fallback so the app and interactive checklist work immediately even before Ollama is installed.
-- **Provider-Agnostic Adapter (`src/llm_provider.py`)**: Easily switch between **Ollama**, **Google Gemini (Free Tier)**, and **Groq (Free Tier)** via `.env` or the UI sidebar.
-- **Interactive Document Checklist**: Tick off documents you have, see accepted alternatives when a document is missing, and filter by age/state.
+  - Defaults to **Ollama** (local & free LLM) with an **Instant Verified Guide** offline mode, or switch to **Google Gemini** / **Groq** in Settings.
 
 ## Quick Start (Windows / PowerShell)
 

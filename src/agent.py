@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 import re
 from typing import Any
 
-from src.i18n import resolve_target_language
-from src.knowledge_base import KnowledgeBase, SUBTYPE_KEYWORDS
+from src.i18n import get_ui_strings, resolve_target_language
+from src.knowledge_base import KnowledgeBase, SERVICE_STOPWORDS, SUBTYPE_KEYWORDS, _tokenize
 from src.llm_provider import LLMClient, LLMProviderError
 from src.web_search import SearchResult, format_web_results, search_indian_gov_web
 
@@ -192,7 +192,9 @@ class GovDocAgent:
                 except LLMProviderError as exc:
                     handle.mode_used = "offline (fallback)"
                     handle.warning = f"{exc} Showing verified offline guide instead."
-                    fallback = self._build_offline_reply(service, subtype, docs, web_results, user_message, state)
+                    fallback = self._build_offline_reply(
+                        service, subtype, docs, web_results, user_message, state, language=target_lang.code
+                    )
                     if emitted_any:
                         yield "\n\n---\n" + fallback
                     else:
@@ -201,7 +203,9 @@ class GovDocAgent:
             handle._stream_fn = _llm_generator
             return handle
 
-        offline_text = self._build_offline_reply(service, subtype, docs, web_results, user_message, state)
+        offline_text = self._build_offline_reply(
+            service, subtype, docs, web_results, user_message, state, language=target_lang.code
+        )
         return AgentStreamHandle(
             service_id=service["id"] if service else None,
             subtype_id=subtype["id"] if subtype else None,
@@ -228,9 +232,143 @@ class GovDocAgent:
         service = self.kb.get_service(active_service_id)
         if service is None:
             return None, None
+        if not self._is_followup_query(service, user_message):
+            return None, None
         if active_subtype_id is None or self._mentions_subtype_switch(service, user_message):
             return service, self.kb.detect_subtype(service, user_message)
         return service, self.kb.get_subtype(service, active_subtype_id)
+
+    def _is_followup_query(self, service: dict[str, Any], user_message: str) -> bool:
+        """Return True if query continues the active service rather than asking about an unlisted scheme."""
+        q = user_message.lower().strip()
+        if not q:
+            return True
+        if self._mentions_subtype_switch(service, q):
+            return True
+
+        # Explicit missing-doc / alternative follow-up keeps the active service
+        if any(
+            phrase in q
+            for phrase in (
+                "don't have",
+                "dont have",
+                "do not have",
+                "missing",
+                "alternative",
+                "instead",
+                "மாற்று",
+                "இல்லை",
+                "विकल्प",
+                "ప్రత్యామ్నాయాలు",
+                "ಪರ್ಯಾಯ",
+                "ബദൽ",
+                "বিকল্প",
+                "पर्याय",
+                "વિકલ્પ",
+            )
+        ):
+            return True
+
+        # Non-service-specific scheme / topic signals indicate a new unlisted service query
+        new_topic_signals = (
+            "yojana",
+            "scheme",
+            "ayushman",
+            "pmjay",
+            "kisan",
+            "pension",
+            "fssai",
+            "gst",
+            "udyam",
+            "msme",
+            "digilocker",
+            "abha",
+            "eshram",
+            "e-shram",
+            "challan",
+            "patta",
+            "chitta",
+            "fastag",
+            "roadmap",
+            "stuck",
+        )
+        if any(sig in q for sig in new_topic_signals):
+            return False
+
+        # Check if ASCII query introduces multiple unknown domain nouns (e.g. "mudra loan", "food license")
+        followup_vocab = {
+            "fee",
+            "fees",
+            "cost",
+            "charge",
+            "charges",
+            "price",
+            "much",
+            "time",
+            "long",
+            "days",
+            "weeks",
+            "valid",
+            "validity",
+            "expire",
+            "expiry",
+            "eligible",
+            "eligibility",
+            "age",
+            "old",
+            "years",
+            "year",
+            "state",
+            "online",
+            "offline",
+            "link",
+            "portal",
+            "website",
+            "status",
+            "track",
+            "where",
+            "when",
+            "which",
+            "exact",
+            "show",
+            "tell",
+            "explain",
+            "original",
+            "photocopy",
+            "self",
+            "attested",
+            "work",
+            "works",
+            "accept",
+            "accepted",
+            "valid",
+            "bill",
+            "electricity",
+            "water",
+            "gas",
+            "rent",
+            "agreement",
+            "aadhaar",
+            "pan",
+            "passport",
+            "birth",
+            "voter",
+            "bank",
+            "passbook",
+            "10th",
+            "marksheet",
+            "photo",
+            "signature",
+            "form",
+            "annexure",
+        }
+        service_vocab = _tokenize(
+            " ".join([service["name"], service["summary"], *service.get("aliases", [])])
+        )
+        q_tokens = _tokenize(q) - SERVICE_STOPWORDS - followup_vocab - service_vocab
+        if len(q_tokens) >= 2:
+            return False
+        return True
 
     @staticmethod
     def _should_run_web_search(user_message: str, service: dict[str, Any] | None) -> bool:
@@ -329,10 +467,13 @@ class GovDocAgent:
         web_results: list[SearchResult],
         user_message: str,
         state: str | None,
+        language: str = "en",
     ) -> str:
         if service is None or subtype is None:
             return self._offline_service_menu(web_results)
 
+        ui_lang = "en" if language == "auto" else language
+        ui = get_ui_strings(ui_lang)
         q = user_message.lower()
         asking_missing = any(
             phrase in q
@@ -395,14 +536,16 @@ class GovDocAgent:
 
         lines: list[str] = [
             f"### {service['name']} — {subtype['name']}",
-            f"**Official Portal:** [{service['portal_name']}]({service['official_url']})",
+            f"**{ui['official_portal']}:** [{service['portal_name']}]({service['official_url']})",
         ]
         if state:
-            lines.append(f"**Selected State/UT:** {state}")
+            lines.append(f"**{ui['state_label']}:** {state}")
 
         if asking_missing:
-            lines.append("\n#### Accepted Document Alternatives")
-            lines.append("Pick **any one** accepted option listed under each requirement:")
+            alt_title = "Accepted Document Alternatives" if ui_lang == "en" else ui["alternatives"]
+            lines.append(f"\n#### {alt_title}")
+            if ui_lang == "en":
+                lines.append("Pick **any one** accepted option listed under each requirement:")
             for doc in docs:
                 opts = ", ".join(doc.get("accepted_options", []))
                 lines.append(f"- **{doc['name']}:** {opts}")
@@ -411,21 +554,23 @@ class GovDocAgent:
             return "\n".join(lines)
 
         if asking_fees and not asking_steps:
-            lines.append(f"\n**Approximate Fees:** {subtype.get('fees', 'Check official portal')}")
-            lines.append(f"**Eligibility:** {subtype.get('eligibility', 'Check official portal')}")
+            lines.append(f"\n**{ui['fees']}:** {subtype.get('fees', 'Check official portal')}")
+            lines.append(f"**{ui['eligibility']}:** {subtype.get('eligibility', 'Check official portal')}")
             return "\n".join(lines)
 
-        lines.append(f"\n**Eligibility:** {subtype.get('eligibility', 'See portal')}")
-        lines.append(f"**Approximate Fees:** {subtype.get('fees', 'See portal')}")
+        lines.append(f"\n**{ui['eligibility']}:** {subtype.get('eligibility', 'See portal')}")
+        lines.append(f"**{ui['fees']}:** {subtype.get('fees', 'See portal')}")
 
-        lines.append("\n#### Required Documents")
+        docs_title = "Required Documents" if ui_lang == "en" else ui["checklist_header"]
+        lines.append(f"\n#### {docs_title}")
         for doc in docs:
             if not doc.get("applicable_for_user", True):
-                badge = "Optional / Not needed for your age"
+                badge = "Optional / Not needed for your age" if ui_lang == "en" else ui["not_needed_age"]
             elif doc.get("required"):
-                badge = "Mandatory"
+                badge = "Mandatory" if ui_lang == "en" else ui["mandatory_badge"]
             else:
-                badge = f"Conditional — {doc.get('condition', 'if applicable')}"
+                cond_prefix = "Conditional" if ui_lang == "en" else ui["conditional_badge"]
+                badge = f"{cond_prefix} — {doc.get('condition', 'if applicable')}"
             opts = " / ".join(doc.get("accepted_options", []))
             lines.append(f"- **{doc['name']}** *({badge})*")
             if opts:
@@ -433,7 +578,8 @@ class GovDocAgent:
             if doc.get("notes"):
                 lines.append(f"  - Note: {doc['notes']}")
 
-        lines.append("\n#### Step-by-Step Process")
+        steps_title = "Step-by-Step Process" if ui_lang == "en" else ui["steps"]
+        lines.append(f"\n#### {steps_title}")
         for idx, step in enumerate(subtype.get("steps", []), 1):
             lines.append(f"{idx}. {step}")
 
@@ -442,5 +588,5 @@ class GovDocAgent:
             for res in web_results[:3]:
                 lines.append(f"- [{res.title}]({res.url})")
 
-        lines.append(f"\n> *Last verified: {service.get('last_verified', 'N/A')}. Always confirm exact state rules on {service['official_url']}.*")
+        lines.append(f"\n> *{ui['last_verified']}: {service.get('last_verified', 'N/A')} — {service['official_url']}*")
         return "\n".join(lines)

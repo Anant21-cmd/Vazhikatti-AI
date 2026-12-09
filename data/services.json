@@ -903,6 +903,314 @@
           ]
         }
       ]
+    },
+    {
+      "id": "birth_marriage_cert",
+      "name": "Birth & Marriage Certificate",
+      "portal_name": "CRS India / State Civil Registration Portal",
+      "official_url": "https://dc.crsorgi.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "birth certificate",
+        "marriage certificate",
+        "crsorgi",
+        "crs portal",
+        "marriage registration",
+        "newborn birth certificate"
+      ],
+      "summary": "Register a newborn Birth Certificate (CRS / Municipal) or official Marriage Certificate through your State / Municipal portal.",
+      "clarifying_questions": [
+        "Do you need a Birth Certificate or a Marriage Certificate?",
+        "Was the birth within the last 21 days or is this a delayed registration (>1 year)?"
+      ],
+      "subtypes": [
+        {
+          "id": "birth_certificate",
+          "name": "Birth Certificate (Newborn / Delayed)",
+          "fees": "Free within 21 days of birth; nominal late fee + SDM/Executive Magistrate order if delayed > 1 year.",
+          "eligibility": "Any child born in India (hospital discharge slip or local Registrar report required).",
+          "documents": [
+            {
+              "id": "hospital_birth_slip",
+              "name": "Hospital Birth Report / Discharge Summary",
+              "required": true,
+              "accepted_options": [
+                "Hospital Birth Intimation / Discharge Slip signed by Medical Officer",
+                "Anganwadi / ANM / Ward Councillor report (for home birth)"
+              ],
+              "notes": "Most hospitals directly upload birth details to CRS within 21 days."
+            },
+            {
+              "id": "parents_id_addr_birth",
+              "name": "Parents' Identity & Address Proof",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Cards of both parents",
+                "Parents' Passport / Voter ID"
+              ],
+              "notes": "Verify spelling of baby's name & parents' names carefully before submission."
+            },
+            {
+              "id": "delayed_birth_order",
+              "name": "SDM / Executive Magistrate Order (if delayed > 1 year)",
+              "required": false,
+              "condition": "Required only if registering more than 1 year after birth.",
+              "accepted_options": [
+                "Notarized Affidavit + Non-Availability Certificate + SDM / RDO order"
+              ],
+              "notes": "Not needed for registrations within 21 days."
+            }
+          ],
+          "steps": [
+            "Check with the hospital first—many private/government hospitals initiate CRS registration on dc.crsorgi.gov.in or state portals (e.g. crstn.org).",
+            "For home births or name addition, apply on your Municipal Corporation / Gram Panchayat / State e-District portal.",
+            "Upload hospital slip + parents' Aadhaar/IDs (and SDM order if delayed > 1 year).",
+            "Download digitally signed QR-verified Birth Certificate once approved."
+          ]
+        },
+        {
+          "id": "marriage_certificate",
+          "name": "Marriage Certificate Registration",
+          "fees": "Approx. ₹100–₹500 (varies by State Hindu Marriage Act / Special Marriage Act).",
+          "eligibility": "Legally married couples (bride 18+ years, groom 21+ years).",
+          "documents": [
+            {
+              "id": "couple_age_id_proof",
+              "name": "Age, Identity & Address Proof of Both Spouses",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card / Passport / Voter ID (for ID & Address)",
+                "Birth Certificate / 10th Marksheet / Passport (for Age)"
+              ],
+              "notes": "Both bride and groom must carry original IDs."
+            },
+            {
+              "id": "marriage_proof_photos",
+              "name": "Wedding Proof & Joint Photographs",
+              "required": true,
+              "accepted_options": [
+                "Wedding Invitation Card + 2–4 marriage ceremony photos",
+                "Temple / Church / Nikahnama / Gurudwara certificate (if applicable)"
+              ],
+              "notes": "Also bring 2–4 passport photos of each spouse."
+            },
+            {
+              "id": "marriage_witnesses",
+              "name": "2 or 3 Witnesses with Aadhaar / ID Proof",
+              "required": true,
+              "accepted_options": [
+                "2–3 adult witnesses (number varies by State) carrying original Aadhaar/PAN/Voter ID"
+              ],
+              "notes": "Witnesses sign at the Sub-Registrar office."
+            }
+          ],
+          "steps": [
+            "Apply online on your State Marriage Registration / e-District portal (or Sub-Registrar office).",
+            "Upload age/address proofs, wedding invitation, ceremony photos, and witness IDs.",
+            "Book appointment and visit the Sub-Registrar office together with witnesses and originals.",
+            "Complete biometric/signature verification and collect the registered Marriage Certificate."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "epfo_uan",
+      "name": "EPFO / PF & UAN KYC",
+      "portal_name": "EPFO Unified Member Portal",
+      "official_url": "https://unifiedportal-mem.epfindia.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "epfo",
+        "pf",
+        "uan",
+        "epf",
+        "pf withdrawal",
+        "uan kyc",
+        "provident fund",
+        "epfo kyc"
+      ],
+      "summary": "Activate UAN, link Aadhaar/PAN/Bank KYC, file e-Nomination, or apply for online EPF withdrawal/transfer.",
+      "clarifying_questions": [
+        "Are you activating UAN / updating KYC or applying for PF withdrawal/transfer?"
+      ],
+      "subtypes": [
+        {
+          "id": "uan_kyc_withdrawal",
+          "name": "UAN Activation, KYC & Online PF Claim",
+          "fees": "Free (₹0).",
+          "eligibility": "Salaried employees with an allotted UAN and active Aadhaar-linked mobile number.",
+          "documents": [
+            {
+              "id": "uan_aadhaar_mobile",
+              "name": "Aadhaar Card (with Active Mobile OTP)",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar seeded in UAN (Name, DOB, Gender must match EPFO record)"
+              ],
+              "notes": "Aadhaar e-Sign / OTP is mandatory for UAN activation and online PF claims."
+            },
+            {
+              "id": "epfo_bank_ifsc",
+              "name": "Bank Account + IFSC & Cancelled Cheque / Passbook",
+              "required": true,
+              "accepted_options": [
+                "Active Bank Account linked to UAN KYC + clear scan of cancelled cheque or passbook first page (with printed name, account no., IFSC)"
+              ],
+              "notes": "Employer/Bank digital approval is required when seeding bank KYC."
+            },
+            {
+              "id": "epfo_pan_kyc",
+              "name": "PAN Card (for tax-free / <5 yr service claims)",
+              "required": false,
+              "condition": "Required to avoid higher TDS if total PF service is under 5 years and claim > ₹50,000.",
+              "accepted_options": [
+                "PAN Card seeded in UAN KYC"
+              ],
+              "notes": "Link PAN in Manage -> KYC."
+            }
+          ],
+          "steps": [
+            "Visit unifiedportal-mem.epfindia.gov.in -> Click 'Activate UAN' using UAN/Member ID, Aadhaar, DOB, and Aadhaar-linked mobile OTP.",
+            "Log in -> Go to Manage -> KYC and add Aadhaar, PAN, and Bank Account details.",
+            "Go to Manage -> e-Nomination to add family nominee (required for smooth pension/death claims).",
+            "For withdrawal/advance: Online Services -> Claim (Form 31 / 19 / 10C) -> verify Bank Account last 4 digits and submit via Aadhaar OTP."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pm_kisan",
+      "name": "PM-KISAN Samman Nidhi",
+      "portal_name": "PM-KISAN Official Portal",
+      "official_url": "https://pmkisan.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "pm kisan",
+        "pmkisan",
+        "kisan samman",
+        "farmer scheme",
+        "pm kisan ekyc",
+        "kisan yojana"
+      ],
+      "summary": "Register as an eligible landholding farmer for ₹6,000/year benefit or complete mandatory PM-KISAN e-KYC.",
+      "clarifying_questions": [
+        "Are you registering as a new farmer or completing e-KYC / DBT bank seeding?"
+      ],
+      "subtypes": [
+        {
+          "id": "pm_kisan_registration",
+          "name": "New Farmer Registration & e-KYC",
+          "fees": "Free online (₹0) via pmkisan.gov.in (nominal CSC charge ~₹15 if using CSC).",
+          "eligibility": "Landholding farmer families with cultivable land records in State revenue records (subject to income/exclusion criteria).",
+          "documents": [
+            {
+              "id": "pmkisan_aadhaar",
+              "name": "Aadhaar Card (with e-KYC)",
+              "required": true,
+              "accepted_options": [
+                "Aadhaar Card (OTP e-KYC on pmkisan.gov.in or Face/Fingerprint e-KYC at CSC)"
+              ],
+              "notes": "e-KYC is mandatory to receive instalments."
+            },
+            {
+              "id": "pmkisan_land_record",
+              "name": "Cultivable Landholding Record (Khatauni / Patta / 7-12 / RTC)",
+              "required": true,
+              "accepted_options": [
+                "State Revenue Land Record / Khata-Khesra / Patta / 7-12 Extract / Pahani"
+              ],
+              "notes": "Land seeding must be verified as 'Yes' by your State nodal officer."
+            },
+            {
+              "id": "pmkisan_bank_dbt",
+              "name": "Aadhaar-Seeded (NPCI DBT) Bank Account",
+              "required": true,
+              "accepted_options": [
+                "Bank Passbook linked with Aadhaar NPCI mapper (DBT enabled)"
+              ],
+              "notes": "Instalments are credited via Aadhaar Payment Bridge (APB), not manual account numbers."
+            }
+          ],
+          "steps": [
+            "Visit pmkisan.gov.in -> Click 'New Farmer Registration' (or complete 'e-KYC' under Farmers Corner).",
+            "Enter Aadhaar number, State, District, Sub-District/Block, Village, and land survey/khata details.",
+            "Upload land record copy and verify Aadhaar OTP.",
+            "Ensure your bank account is NPCI Aadhaar-seeded (check 'Bank Seeding Status' on myaadhaar.uidai.gov.in)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scholarship_nsp",
+      "name": "National Scholarship Portal (NSP)",
+      "portal_name": "National Scholarship Portal (NSP)",
+      "official_url": "https://scholarships.gov.in",
+      "last_verified": "2026-12-01",
+      "aliases": [
+        "nsp",
+        "scholarship",
+        "national scholarship",
+        "student scholarship",
+        "nsp otr",
+        "post matric scholarship"
+      ],
+      "summary": "Generate NSP One Time Registration (OTR) and apply for Central/State Pre-Matric, Post-Matric, or Merit scholarships.",
+      "clarifying_questions": [
+        "Have you already generated your 14-digit NSP OTR (One Time Registration) ID?"
+      ],
+      "subtypes": [
+        {
+          "id": "nsp_fresh_scholarship",
+          "name": "NSP OTR & Fresh Scholarship Application",
+          "fees": "Free (₹0).",
+          "eligibility": "Students enrolled in recognized schools/colleges meeting scheme income, category, and attendance/marks criteria.",
+          "documents": [
+            {
+              "id": "nsp_aadhaar_otr",
+              "name": "Student Aadhaar Card (for OTR & Face Auth)",
+              "required": true,
+              "accepted_options": [
+                "Student Aadhaar Card (or Parent Aadhaar + EID if minor without Aadhaar)"
+              ],
+              "notes": "OTR uses Aadhaar Face RD app authentication."
+            },
+            {
+              "id": "nsp_income_caste",
+              "name": "Valid Family Income & Caste/Domicile Certificate",
+              "required": true,
+              "accepted_options": [
+                "Tehsildar / e-District Income Certificate (current financial year)",
+                "Caste & Domicile Certificate (for SC/ST/OBC/Minority schemes)"
+              ],
+              "notes": "Ensure Income Certificate is still valid on the closing date."
+            },
+            {
+              "id": "nsp_academics_bonafide",
+              "name": "Previous Year Marksheet, Fee Receipt & Institute Bonafide",
+              "required": true,
+              "accepted_options": [
+                "Previous class marksheet + current year fee receipt + Bonafide Student Certificate from school/college"
+              ],
+              "notes": "Institute Nodal Officer (INO) must verify your application online."
+            },
+            {
+              "id": "nsp_bank_dbt",
+              "name": "Aadhaar-Seeded Student Bank Account",
+              "required": true,
+              "accepted_options": [
+                "Student's own bank account seeded with Aadhaar for DBT"
+              ],
+              "notes": "Payments go directly to the Aadhaar-seeded bank account."
+            }
+          ],
+          "steps": [
+            "Visit scholarships.gov.in -> Complete OTR (One Time Registration) and Aadhaar Face Authentication.",
+            "Log in with your OTR ID, select the eligible Central/State scholarship scheme, and fill academic + family details.",
+            "Upload Income Certificate, Caste/Domicile Certificate, previous marksheet, and Institute Bonafide.",
+            "Submit and inform your school/college Institute Nodal Officer (INO) to verify before the portal deadline."
+          ]
+        }
+      ]
     }
   ]
 }
