@@ -229,11 +229,18 @@ DEFAULT_SERVICEPLUS_OVERLAY: dict[str, Any] = {
 }
 
 
-def get_state_overlay(state: str | None) -> dict[str, Any] | None:
+def get_state_overlay(state: str | None, lang: str = "en") -> dict[str, Any] | None:
     """Return structured State/UT portal, officer chain, and rule overlay."""
     if not state or state == "Not specified":
         return None
-    return STATE_OVERLAYS.get(state, DEFAULT_SERVICEPLUS_OVERLAY)
+    base = dict(STATE_OVERLAYS.get(state, DEFAULT_SERVICEPLUS_OVERLAY))
+    if lang in LOCALIZED_STATE_OVERLAYS:
+        loc_map = LOCALIZED_STATE_OVERLAYS[lang]
+        if state in loc_map:
+            base.update(loc_map[state])
+        elif state not in STATE_OVERLAYS and "__default__" in loc_map:
+            base.update(loc_map["__default__"])
+    return base
 
 
 # ---------------- 2. CROSS-SERVICE DOCUMENT DEPENDENCY SOLVER ----------------
@@ -391,10 +398,25 @@ def _action_ready(action: UnlockAction, docs: set[str]) -> bool:
     return all(any(opt in docs for opt in group) for group in action.requires_any_groups)
 
 
+def _localize_unlock_action(action: UnlockAction, lang: str) -> UnlockAction:
+    loc = LOCALIZED_UNLOCK_ACTIONS.get(lang, {}).get(action.title)
+    if not loc:
+        return action
+    return UnlockAction(
+        produces=action.produces,
+        title=loc["title"],
+        portal=action.portal,
+        requires_any_groups=action.requires_any_groups,
+        cost_and_time=loc["cost_and_time"],
+        tip=loc["tip"],
+    )
+
+
 def solve_unlock_path(
     owned_doc_ids: set[str],
     target_service_id: str,
     state: str | None = None,
+    lang: str = "en",
 ) -> dict[str, Any]:
     """Find whether the user can apply directly or the shortest multi-step document unlock chain."""
     initial = set(owned_doc_ids)
@@ -402,13 +424,24 @@ def solve_unlock_path(
     if "pan_card" in initial:
         initial.add("pan_instant")
 
+    target_label = get_localized_label(
+        LOCALIZED_TARGET_SERVICES,
+        lang,
+        target_service_id,
+        TARGET_SERVICES.get(target_service_id, target_service_id),
+    )
+
     direct_equivalents = (target_service_id, *EQUIVALENCE_MAP.get(target_service_id, ()))
     if any(eq in initial for eq in direct_equivalents):
+        already_msg = {
+            "ta": f"உங்களிடம் ஏற்கனவே {target_label} உள்ளது.",
+            "hi": f"आपके पास पहले से {target_label} मौजूद है।",
+        }.get(lang, f"You already have {target_label}.")
         return {
             "status": "already_held",
             "steps": [],
             "missing_hints": [],
-            "summary": f"You already have {TARGET_SERVICES.get(target_service_id, target_service_id)}.",
+            "summary": already_msg,
         }
 
     # BFS over unlocked document sets (small finite graph: <= 15 nodes)
@@ -433,17 +466,22 @@ def solve_unlock_path(
 
             new_path = [*path, action]
             if action.produces == target_service_id:
-                overlay = get_state_overlay(state)
+                overlay = get_state_overlay(state, lang=lang)
+                localized_steps = [_localize_unlock_action(s, lang) for s in new_path]
+                direct_msg = {
+                    "ta": "இப்போதே நேரடியாக விண்ணப்பிக்கலாம்!",
+                    "hi": "आप अभी सीधे आवेदन कर सकते हैं!",
+                }.get(lang, "You can apply directly right now!")
+                chain_msg = {
+                    "ta": f"உங்களிடம் உள்ள ஆவணங்களை வைத்து {len(new_path)}-படி சட்டப்பூர்வ வழி கண்டறியப்பட்டது.",
+                    "hi": f"आपके मौजूदा दस्तावेज़ों से {len(new_path)}-चरणीय कानूनी मार्ग मिला।",
+                }.get(lang, f"Found a {len(new_path)}-step legal unlock chain using what you already have.")
                 return {
                     "status": "direct" if len(new_path) == 1 else "unlocked_chain",
-                    "steps": new_path,
+                    "steps": localized_steps,
                     "missing_hints": [],
                     "state_overlay": overlay,
-                    "summary": (
-                        "You can apply directly right now!"
-                        if len(new_path) == 1
-                        else f"Found a {len(new_path)}-step legal unlock chain using what you already have."
-                    ),
+                    "summary": direct_msg if len(new_path) == 1 else chain_msg,
                 }
 
             frozen = frozenset(next_set)
@@ -452,22 +490,30 @@ def solve_unlock_path(
                 queue.append((frozen, new_path))
 
     # Could not reach target with owned docs; identify missing requirement groups for target
+    or_sep = {"ta": " அல்லது ", "hi": " या "}.get(lang, " OR ")
     missing_hints: list[str] = []
     for action in UNLOCK_ACTIONS:
         if action.produces != target_service_id:
             continue
         for group in action.requires_any_groups:
             if not any(opt in initial for opt in group):
-                labels = " OR ".join(OWNABLE_DOCS.get(opt, opt) for opt in group)
+                labels = or_sep.join(
+                    get_localized_label(LOCALIZED_OWNABLE_DOCS, lang, opt, OWNABLE_DOCS.get(opt, opt))
+                    for opt in group
+                )
                 missing_hints.append(labels)
         if missing_hints:
             break
 
+    blocked_msg = {
+        "ta": "இந்த சேவையைத் தொடங்க குறைந்தது ஒரு அடிப்படை ஆவணம் தேவை.",
+        "hi": "इस सेवा को शुरू करने के लिए कम से कम एक आधारभूत दस्तावेज़ आवश्यक है।",
+    }.get(lang, "Need at least one foundational document before unlocking this service.")
     return {
         "status": "blocked",
         "steps": [],
         "missing_hints": missing_hints,
-        "summary": "Need at least one foundational document before unlocking this service.",
+        "summary": blocked_msg,
     }
 
 
@@ -505,12 +551,15 @@ def analyze_identity_mismatch(
     dob_doc1: str,
     name_doc2: str,
     dob_doc2: str,
+    lang: str = "en",
 ) -> dict[str, Any]:
     """Detect Indian portal rejection risks across two documents (runs 100% locally)."""
     issues: list[dict[str, str]] = []
 
     t1 = _normalize_tokens(name_doc1)
     t2 = _normalize_tokens(name_doc2)
+    n1s, n2s = name_doc1.strip(), name_doc2.strip()
+    d1s, d2s = dob_doc1.strip(), dob_doc2.strip()
 
     if t1 and t2:
         if t1 != t2:
@@ -520,21 +569,42 @@ def analyze_identity_mismatch(
                 issues.append(
                     {
                         "severity": "high",
-                        "title": "Abbreviated Initial vs Expanded Name",
-                        "detail": (
-                            f"'{name_doc1.strip()}' vs '{name_doc2.strip()}': Passport Seva, PAN, and Aadhaar e-KYC "
-                            "often reject abbreviated initials (e.g., 'S. Karthik' vs 'Karthik Subramanian')."
+                        "title": {
+                            "ta": "சுருக்கிய முதலெழுத்து (Initial) vs விரிவாக்கப்பட்ட பெயர்",
+                            "hi": "संक्षिप्त इनिशियल बनाम पूरा नाम अंतर",
+                        }.get(lang, "Abbreviated Initial vs Expanded Name"),
+                        "detail": {
+                            "ta": f"'{n1s}' vs '{n2s}': பாஸ்போர்ட் சேவா, பான் மற்றும் ஆதார் e-KYC ஆகியவை சுருக்கிய இனிஷியல்களை (எ.கா. 'S. Karthik' vs 'Karthik Subramanian') நிராகரிக்க வாய்ப்புள்ளது.",
+                            "hi": f"'{n1s}' बनाम '{n2s}': पासपोर्ट सेवा, पैन और आधार e-KYC अक्सर संक्षिप्त इनिशियल को अस्वीकार कर देते हैं।",
+                        }.get(
+                            lang,
+                            f"'{n1s}' vs '{n2s}': Passport Seva, PAN, and Aadhaar e-KYC often reject abbreviated initials (e.g., 'S. Karthik' vs 'Karthik Subramanian').",
                         ),
-                        "fix": "Expand initials consistently across Aadhaar/PAN or carry Gazette/Annexure E before PSK appointment.",
+                        "fix": {
+                            "ta": "ஆதார்/பானில் இனிஷியலை ஒரே மாதிரியாக விரிவாக்கவும் அல்லது PSK நேர்காணலுக்கு முன் Gazette / Annexure E எடுத்துச் செல்லவும்.",
+                            "hi": "आधार/पैन में इनिशियल को एक समान पूरा नाम करवाएं या PSK अपॉइंटमेंट से पहले गजट / Annexure E साथ रखें।",
+                        }.get(
+                            lang,
+                            "Expand initials consistently across Aadhaar/PAN or carry Gazette/Annexure E before PSK appointment.",
+                        ),
                     }
                 )
             elif sorted(t1) == sorted(t2):
                 issues.append(
                     {
                         "severity": "medium",
-                        "title": "First / Surname Order Swap",
-                        "detail": f"Tokens match but order differs ('{name_doc1.strip()}' vs '{name_doc2.strip()}').",
-                        "fix": "Match First/Middle/Last name order carefully on Passport & PAN forms.",
+                        "title": {
+                            "ta": "முதல் பெயர் / குடும்பப் பெயர் வரிசை மாற்றம்",
+                            "hi": "प्रथम नाम और उपनाम का क्रम बदला हुआ है",
+                        }.get(lang, "First / Surname Order Swap"),
+                        "detail": {
+                            "ta": f"சொற்கள் பொருந்துகின்றன ஆனால் வரிசை மாறியுள்ளது ('{n1s}' vs '{n2s}').",
+                            "hi": f"शब्द समान हैं लेकिन क्रम अलग है ('{n1s}' बनाम '{n2s}')।",
+                        }.get(lang, f"Tokens match but order differs ('{n1s}' vs '{n2s}')."),
+                        "fix": {
+                            "ta": "பாஸ்போர்ட் & பான் படிவங்களில் First/Middle/Last பெயர் வரிசையை கவனமாகப் பொருத்தவும்.",
+                            "hi": "पासपोर्ट व पैन फॉर्म में First/Middle/Last नाम का क्रम बिल्कुल समान भरें।",
+                        }.get(lang, "Match First/Middle/Last name order carefully on Passport & PAN forms."),
                     }
                 )
             else:
@@ -543,21 +613,39 @@ def analyze_identity_mismatch(
                     issues.append(
                         {
                             "severity": "high",
-                            "title": "Minor Spelling / Transliteration Variation",
-                            "detail": (
-                                f"Names look similar ({int(ratio * 100)}% match) but differ character-by-character. "
-                                "Automated Aadhaar-PAN linking and e-KYC require exact spelling."
+                            "title": {
+                                "ta": "சிறிய எழுத்துப்பிழை / ஒலிபெயர்ப்பு வேறுபாடு",
+                                "hi": "मामूली वर्तनी (स्पेलिंग) अंतर",
+                            }.get(lang, "Minor Spelling / Transliteration Variation"),
+                            "detail": {
+                                "ta": f"பெயர்கள் {int(ratio * 100)}% ஒத்துப்போகின்றன, ஆனால் எழுத்துக்கள் வேறுபடுகின்றன. ஆதார்-பான் இணைப்புக்கு எழுத்து-எழுத்தாகப் பொருந்த வேண்டும்.",
+                                "hi": f"नाम {int(ratio * 100)}% मिलते हैं, पर अक्षर अलग हैं। आधार-पैन लिंकिंग के लिए अक्षरशः समान नाम जरूरी है।",
+                            }.get(
+                                lang,
+                                f"Names look similar ({int(ratio * 100)}% match) but differ character-by-character. Automated Aadhaar-PAN linking and e-KYC require exact spelling.",
                             ),
-                            "fix": "Update Aadhaar or PAN spelling first so both match character-for-character.",
+                            "fix": {
+                                "ta": "இரண்டிலும் எழுத்துக்கள் சரியாகப் பொருந்தும்படி ஆதார் அல்லது பானை முதலில் புதுப்பிக்கவும்.",
+                                "hi": "पहले आधार या पैन की स्पेलिंग ठीक कराएं ताकि दोनों अक्षरशः समान हों।",
+                            }.get(lang, "Update Aadhaar or PAN spelling first so both match character-for-character."),
                         }
                     )
                 else:
                     issues.append(
                         {
                             "severity": "high",
-                            "title": "Major Name Mismatch",
-                            "detail": f"'{name_doc1.strip()}' and '{name_doc2.strip()}' differ significantly.",
-                            "fix": "Update one document or obtain a Gazette Notification / Marriage Certificate (if post-marriage).",
+                            "title": {
+                                "ta": "பெரிய பெயர் வேறுபாடு",
+                                "hi": "नाम में बड़ा अंतर",
+                            }.get(lang, "Major Name Mismatch"),
+                            "detail": {
+                                "ta": f"'{n1s}' மற்றும் '{n2s}' ஆகியவை பெரிதும் வேறுபடுகின்றன.",
+                                "hi": f"'{n1s}' और '{n2s}' में काफी अंतर है।",
+                            }.get(lang, f"'{n1s}' and '{n2s}' differ significantly."),
+                            "fix": {
+                                "ta": "ஒரு ஆவணத்தைத் திருத்தவும் அல்லது Gazette அறிவிப்பு / திருமணச் சான்றிதழ் பெறவும்.",
+                                "hi": "एक दस्तावेज़ को अपडेट करें या गजट नोटिफिकेशन / विवाह प्रमाण पत्र प्राप्त करें।",
+                            }.get(lang, "Update one document or obtain a Gazette Notification / Marriage Certificate (if post-marriage)."),
                         }
                     )
 
@@ -569,18 +657,42 @@ def analyze_identity_mismatch(
             issues.append(
                 {
                     "severity": "high",
-                    "title": "Year-Only DOB Detected",
-                    "detail": "One document only has Birth Year (YYYY) instead of full DD/MM/YYYY.",
-                    "fix": "Passport Seva, Sarathi DL, and PAN require full DD/MM/YYYY DOB. Update Aadhaar DOB at an Aadhaar Seva Kendra using Birth Certificate / 10th Marksheet.",
+                    "title": {
+                        "ta": "ஆண்டு மட்டும் உள்ள பிறந்த தேதி கண்டறியப்பட்டது",
+                        "hi": "केवल जन्म वर्ष (YYYY) पाया गया",
+                    }.get(lang, "Year-Only DOB Detected"),
+                    "detail": {
+                        "ta": "ஒரு ஆவணத்தில் முழு DD/MM/YYYY தேதிக்குப் பதிலாக பிறந்த ஆண்டு (YYYY) மட்டுமே உள்ளது.",
+                        "hi": "एक दस्तावेज़ में पूरे DD/MM/YYYY के बजाय केवल जन्म वर्ष (YYYY) दर्ज है।",
+                    }.get(lang, "One document only has Birth Year (YYYY) instead of full DD/MM/YYYY."),
+                    "fix": {
+                        "ta": "பாஸ்போர்ட், சாரதி DL மற்றும் பான் ஆகியவற்றுக்கு முழு DD/MM/YYYY தேவை. பிறப்பு/10-ஆம் சான்றிதழைக் கொண்டு ஆதார் மையத்தில் மாற்றவும்.",
+                        "hi": "पासपोर्ट, सारथी DL और पैन के लिए पूरा DD/MM/YYYY अनिवार्य है। जन्म प्रमाण पत्र/10वीं मार्कशीट से आधार सेवा केंद्र पर अपडेट करें।",
+                    }.get(
+                        lang,
+                        "Passport Seva, Sarathi DL, and PAN require full DD/MM/YYYY DOB. Update Aadhaar DOB at an Aadhaar Seva Kendra using Birth Certificate / 10th Marksheet.",
+                    ),
                 }
             )
         elif norm_d1 != norm_d2:
             issues.append(
                 {
                     "severity": "high",
-                    "title": "Date of Birth Mismatch",
-                    "detail": f"DOB '{dob_doc1.strip()}' does not match '{dob_doc2.strip()}'.",
-                    "fix": "Align DOB across Aadhaar, PAN, and 10th/Birth Certificate before applying—mismatches block Aadhaar-PAN linking and Passport verification.",
+                    "title": {
+                        "ta": "பிறந்த தேதி பொருந்தவில்லை",
+                        "hi": "जन्मतिथि में अंतर",
+                    }.get(lang, "Date of Birth Mismatch"),
+                    "detail": {
+                        "ta": f"பிறந்த தேதி '{d1s}' மற்றும் '{d2s}' பொருந்தவில்லை.",
+                        "hi": f"जन्मतिथि '{d1s}' और '{d2s}' मेल नहीं खाती।",
+                    }.get(lang, f"DOB '{d1s}' does not match '{d2s}'."),
+                    "fix": {
+                        "ta": "விண்ணப்பிக்கும் முன் ஆதார், பான் மற்றும் 10-ஆம்/பிறப்பு சான்றிதழில் பிறந்த தேதியைச் சீரமைக்கவும்.",
+                        "hi": "आवेदन से पहले आधार, पैन और 10वीं/जन्म प्रमाण पत्र में जन्मतिथि एक समान करवाएं।",
+                    }.get(
+                        lang,
+                        "Align DOB across Aadhaar, PAN, and 10th/Birth Certificate before applying—mismatches block Aadhaar-PAN linking and Passport verification.",
+                    ),
                 }
             )
 
@@ -1097,18 +1209,24 @@ def build_life_event_roadmap(
     event_id: str,
     owned_assets: set[str],
     state: str | None = None,
+    lang: str = "en",
 ) -> dict[str, Any]:
     """Compute a multi-person, dependency-aware timeline and ₹ budget for an Indian life event."""
     event = LIFE_EVENTS[event_id]
     roadmap_steps: list[dict[str, Any]] = []
     total_fee = 0
     ready_now = 0
+    loc_milestones = LOCALIZED_LIFE_EVENT_MILESTONES.get(lang, {}).get(event_id, [])
 
-    for item in event["milestones"]:
+    for idx, item in enumerate(event["milestones"]):
         done_if = item["done_if"]
         requires = item["requires"]
         is_done = bool(done_if) and any(asset in owned_assets for asset in done_if)
-        missing_reqs = [HOUSEHOLD_ASSETS.get(req, req) for req in requires if req not in owned_assets]
+        missing_reqs = [
+            get_localized_label(LOCALIZED_HOUSEHOLD_ASSETS, lang, req, HOUSEHOLD_ASSETS.get(req, req))
+            for req in requires
+            if req not in owned_assets
+        ]
 
         if is_done:
             status = "done"
@@ -1121,27 +1239,28 @@ def build_life_event_roadmap(
             status = "waiting"
             fee = int(item["fee_inr"])
 
+        loc_item = loc_milestones[idx] if idx < len(loc_milestones) else {}
         total_fee += fee
         roadmap_steps.append(
             {
-                "day": item["day"],
-                "owner": item["owner"],
-                "title": item["title"],
+                "day": loc_item.get("day", item["day"]),
+                "owner": loc_item.get("owner", item["owner"]),
+                "title": loc_item.get("title", item["title"]),
                 "portal": item["portal"],
                 "fee_inr": fee,
                 "status": status,
                 "missing_reqs": missing_reqs,
-                "note": item["note"],
+                "note": loc_item.get("note", item["note"]),
             }
         )
 
     return {
-        "event_title": event["title"],
-        "summary": event["summary"],
+        "event_title": get_localized_label(LOCALIZED_LIFE_EVENT_TITLES, lang, event_id, event["title"]),
+        "summary": get_localized_label(LOCALIZED_LIFE_EVENT_SUMMARIES, lang, event_id, event["summary"]),
         "steps": roadmap_steps,
         "total_fee_inr": total_fee,
         "ready_now": ready_now,
-        "state_overlay": get_state_overlay(state),
+        "state_overlay": get_state_overlay(state, lang=lang),
     }
 
 
@@ -1214,6 +1333,7 @@ def verify_portal_or_message(
     raw_text: str,
     service_id: str | None = None,
     quoted_fee_inr: int | None = None,
+    lang: str = "en",
 ) -> dict[str, Any]:
     """Inspect a pasted URL, SMS, WhatsApp forward, or agent fee quote for phishing/overcharge risk."""
     text = raw_text.strip()
@@ -1242,19 +1362,39 @@ def verify_portal_or_message(
             if looks_like_gov or host.endswith((".xyz", ".site", ".top", ".info", ".click")):
                 risk = "scam"
                 findings.append(
-                    f"Phishing / Lookalike domain detected: `{host}` is NOT an official `.gov.in` / `.nic.in` government portal."
+                    {
+                        "ta": f"போலி / ஃபிஷிங் இணையதளம்: `{host}` அதிகாரப்பூர்வ `.gov.in` / `.nic.in` அரசு தளம் அல்ல.",
+                        "hi": f"फ़िशिंग / नकली डोमेन: `{host}` आधिकारिक `.gov.in` / `.nic.in` सरकारी पोर्टल नहीं है।",
+                    }.get(
+                        lang,
+                        f"Phishing / Lookalike domain detected: `{host}` is NOT an official `.gov.in` / `.nic.in` government portal.",
+                    )
                 )
             else:
                 if risk == "safe":
                     risk = "caution"
                 findings.append(
-                    f"Unofficial domain `{host}`: private/third-party sites are not official Indian government portals."
+                    {
+                        "ta": f"அதிகாரப்பூர்வமற்ற தளம் `{host}`: தனியார் / மூன்றாம் தரப்பு தளங்கள் இந்திய அரசு தளங்கள் அல்ல.",
+                        "hi": f"अनौपचारिक डोमेन `{host}`: निजी/तृतीय-पक्ष वेबसाइटें आधिकारिक सरकारी पोर्टल नहीं हैं।",
+                    }.get(
+                        lang,
+                        f"Unofficial domain `{host}`: private/third-party sites are not official Indian government portals.",
+                    )
                 )
 
     lower_text = text.lower()
     if any(trig in lower_text for trig in SCAM_SMS_TRIGGERS):
         risk = "scam"
-        findings.append("Message uses common cyber-scam urgency/APK triggers (e.g., `.apk` file, blocked KYC, or urgent challan payment).")
+        findings.append(
+            {
+                "ta": "செய்தியில் வழக்கமான சைபர் மோசடி வார்த்தைகள் (`.apk` கோப்பு, KYC முடக்கம், அவசர சலான்) உள்ளன.",
+                "hi": "संदेश में सामान्य साइबर ठगी के संकेत (`.apk` फ़ाइल, KYC बंद, तुरंत चालान भुगतान) हैं।",
+            }.get(
+                lang,
+                "Message uses common cyber-scam urgency/APK triggers (e.g., `.apk` file, blocked KYC, or urgent challan payment).",
+            )
+        )
 
     # Extract fee from text if user didn't enter one explicitly
     detected_fee = quoted_fee_inr
@@ -1270,20 +1410,50 @@ def verify_portal_or_message(
             if risk == "safe":
                 risk = "overcharge"
             findings.append(
-                f"Fee Overcharge Alert: ₹{detected_fee} quoted for {recommended['name']}, whereas official government portal fee is ₹0–₹{max_official}."
+                {
+                    "ta": f"அதிக கட்டண எச்சரிக்கை: {recommended['name']} சேவைக்கு ₹{detected_fee} கேட்கப்படுகிறது; அதிகாரப்பூர்வ கட்டணம் ₹0–₹{max_official} மட்டுமே.",
+                    "hi": f"अधिक शुल्क चेतावनी: {recommended['name']} के लिए ₹{detected_fee} मांगे गए हैं, जबकि आधिकारिक शुल्क ₹0–₹{max_official} है।",
+                }.get(
+                    lang,
+                    f"Fee Overcharge Alert: ₹{detected_fee} quoted for {recommended['name']}, whereas official government portal fee is ₹0–₹{max_official}.",
+                )
             )
 
     if not domains and not findings:
         if official_hits:
             risk = "safe"
         elif detected_fee is not None and recommended:
-            findings.append(f"Quoted ₹{detected_fee} is within official fee limits (up to ₹{recommended['max_official_fee']}).")
+            findings.append(
+                {
+                    "ta": f"குறிப்பிட்ட ₹{detected_fee} அரசு கட்டண வரம்புக்குள் (அதிகபட்சம் ₹{recommended['max_official_fee']}) உள்ளது.",
+                    "hi": f"बताया गया शुल्क ₹{detected_fee} आधिकारिक सीमा (अधिकतम ₹{recommended['max_official_fee']}) के भीतर है।",
+                }.get(
+                    lang,
+                    f"Quoted ₹{detected_fee} is within official fee limits (up to ₹{recommended['max_official_fee']}).",
+                )
+            )
         else:
             risk = "caution"
-            findings.append("No URL or fee amount found—paste a link, SMS, or ₹ amount to verify.")
+            findings.append(
+                {
+                    "ta": "URL அல்லது கட்டணத் தொகை இல்லை—சரிபார்க்க இணைப்பு, SMS அல்லது ₹ தொகையை ஒட்டவும்.",
+                    "hi": "कोई URL या शुल्क राशि नहीं मिली—जांचने के लिए लिंक, SMS या ₹ राशि पेस्ट करें।",
+                }.get(
+                    lang,
+                    "No URL or fee amount found—paste a link, SMS, or ₹ amount to verify.",
+                )
+            )
 
     if official_hits and not suspicious_hits and risk == "safe":
-        findings.append(f"Verified official government/authorized domain: `{', '.join(official_hits)}`.")
+        findings.append(
+            {
+                "ta": f"சரிபார்க்கப்பட்ட அதிகாரப்பூர்வ அரசு / அங்கீகரிக்கப்பட்ட தளம்: `{', '.join(official_hits)}`.",
+                "hi": f"सत्यापित आधिकारिक सरकारी / अधिकृत डोमेन: `{', '.join(official_hits)}`।",
+            }.get(
+                lang,
+                f"Verified official government/authorized domain: `{', '.join(official_hits)}`.",
+            )
+        )
 
     return {
         "risk": risk,  # safe | overcharge | caution | scam
@@ -1504,3 +1674,582 @@ LOCALIZED_RESCUE_TITLES: dict[str, dict[str, str]] = {
 def get_localized_label(table: dict[str, dict[str, str]], lang: str, key: str, default: str) -> str:
     """Return a localized label for Tamil/Hindi or fall back cleanly to English default."""
     return table.get(lang, {}).get(key, default)
+
+
+LOCALIZED_STATE_OVERLAYS: dict[str, dict[str, dict[str, str]]] = {
+    "ta": {
+        "Tamil Nadu": {
+            "edistrict_name": "தமிழ்நாடு இ-சேவை (TNeGA)",
+            "verifying_chain": "கிராம நிர்வாக அலுவலர் (VAO) -> வருவாய் ஆய்வாளர் (RI) -> வட்டாட்சியர் (Tahsildar)",
+            "fee_note": "இ-சேவை / குடிமக்கள் உள்நுழைவு கட்டணம் பொதுவாக ₹60 (முதல் பட்டதாரி போன்ற சலுகைகள் விலக்கு பெறலாம்).",
+        },
+        "Puducherry": {
+            "edistrict_name": "இ-மாவட்டம் புதுச்சேரி (e-District Puducherry)",
+            "verifying_chain": "VAO -> வருவாய் ஆய்வாளர் -> வட்டாட்சியர்",
+            "fee_note": "பொது சேவை மையக் கட்டணம் பொதுவாக ₹25–₹50.",
+        },
+        "__default__": {
+            "edistrict_name": "மாநில ServicePlus / e-District போர்டல்",
+            "verifying_chain": "உள்ளூர் வருவாய் அலுவலர் (VAO / Patwari / Mandal) -> வட்டாட்சியர் / SDM",
+            "fee_note": "அதிகாரப்பூர்வ போர்டல் / CSC கட்டணம் பொதுவாக ₹0–₹100.",
+        },
+    },
+    "hi": {
+        "__default__": {
+            "edistrict_name": "राज्य ServicePlus / ई-डिस्ट्रिक्ट पोर्टल",
+            "verifying_chain": "स्थानीय राजस्व अधिकारी (पटवारी / लेखपाल / VAO) -> तहसीलदार / SDM",
+            "fee_note": "आधिकारिक पोर्टल / CSC शुल्क सामान्यतः ₹0–₹100 होता है।",
+        },
+    },
+}
+
+LOCALIZED_LIFE_EVENT_SUMMARIES: dict[str, dict[str, str]] = {
+    "ta": {
+        "turned_18": "அலைச்சலின்றி குறைந்த நேரத்தில் பான், வாக்காளர் அட்டை, ஓட்டுநர் உரிமம் மற்றும் பாஸ்போர்ட் பெறுவதற்கான சரியான வரிசை.",
+        "moved_city": "'என் பெயரில் மின் ரசீது இல்லை' என்ற சிக்கலை குடும்பத் தலைவர் (HoF) ஆதார் மூலம் தீர்க்கும் வழிமுறை.",
+        "newborn_child": "பிறப்பு சான்றிதழ், பால் ஆதார், ரேஷன் கார்டு மற்றும் சிறார் பாஸ்போர்ட் ஆகியவற்றை பெற்றோருடன் இணைத்துப் பெறும் வரிசை.",
+        "marriage_update": "திருமணத்திற்குப் பின் ரேஷன் கார்டு தடை மற்றும் ஆதார்–பான் பெயர் பிழைகளைத் தவிர்க்கும் வரிசை.",
+        "senior_60_plus": "40+/60+ வயதினருக்கான Form 1A மருத்துவ சான்றிதழ் மற்றும் 50+ பாஸ்போர்ட் Non-ECR சலுகைகளைக் காட்டுகிறது.",
+    },
+    "hi": {
+        "turned_18": "बिना बार-बार दफ्तर जाए पैन, वोटर आईडी, ड्राइविंग लाइसेंस और पासपोर्ट पाने का सबसे छोटा कानूनी क्रम।",
+        "moved_city": "बिना अपने नाम के बिजली बिल के भी मुखिया (HoF) आधार सहमति से पता बदलने की प्रक्रिया।",
+        "newborn_child": "जन्म प्रमाण पत्र, बाल आधार, राशन कार्ड में नाम जोड़ना और नाबालिग पासपोर्ट का क्रमबद्ध प्लान।",
+        "marriage_update": "विवाह के बाद राशन कार्ड ब्लॉकिंग और आधार-पैन मिलान त्रुटियों से बचने का सही क्रम।",
+        "senior_60_plus": "40+/60+ उम्र के लिए Form 1A मेडिकल नियम और 50+ पासपोर्ट Non-ECR छूट की जानकारी।",
+    },
+}
+
+LOCALIZED_LIFE_EVENT_MILESTONES: dict[str, dict[str, list[dict[str, str]]]] = {
+    "ta": {
+        "turned_18": [
+            {
+                "day": "நாள் 1",
+                "owner": "நீங்கள் (தேவையானால் பெற்றோர் உடன்)",
+                "title": "ஆதார் மொபைல் OTP & முழு DD/MM/YYYY பிறந்த தேதியைச் சரிபார்க்கவும்",
+                "note": "மொபைல் எண் இணைக்கப்படவில்லை என்றால் ஆதார் மையத்தில் ஒருமுறை இணைத்தால் போதும்; மற்ற அனைத்து சேவைகளும் ஆன்லைனில் திறக்கும்.",
+            },
+            {
+                "day": "நாள் 2",
+                "owner": "நீங்கள்",
+                "title": "இலவச உடனடி இ-பான் (ஆதார் OTP மூலம்) பெறவும்",
+                "note": "~10 நிமிடத்தில் ₹0 கட்டணத்தில் கிடைக்கும் (பிளாஸ்டிக் கார்டு தேவைப்பட்டால் மட்டுமே ₹107 செலுத்த வேண்டும்).",
+            },
+            {
+                "day": "நாள் 2",
+                "owner": "நீங்கள்",
+                "title": "புதிய வாக்காளராகப் பதிவு செய்யவும் (Form 6)",
+                "note": "பிறந்த தேதிக்கு 10-ஆம் வகுப்பு / பிறப்பு சான்றிதழும், முகவரிக்கு ஆதார் / மின் ரசீதும் பயன்படுத்தவும்.",
+            },
+            {
+                "day": "நாள் 3",
+                "owner": "நீங்கள்",
+                "title": "RTO செல்லாமல் பழகுநர் உரிமத்திற்கு (LL) விண்ணப்பிக்கவும்",
+                "note": "வீட்டிலிருந்தே ஆன்லைன் LL தேர்வை எழுதலாம்; 180 நாட்கள் செல்லுபடியாகும்.",
+            },
+            {
+                "day": "நாள் 33+",
+                "owner": "நீங்கள்",
+                "title": "நிரந்தர ஓட்டுநர் உரிமத்திற்கு (DL) மேம்படுத்தவும் (30 நாள் காத்திருப்பிற்குப் பின்)",
+                "note": "LL பெற்றபின் குறைந்தது 30 நாட்கள் காத்திருக்க வேண்டும்; 180 நாட்களுக்குள் DL தேர்வு எழுதுங்கள்.",
+            },
+            {
+                "day": "நாள் 35",
+                "owner": "நீங்கள்",
+                "title": "புதிய பெரியவர் பாஸ்போர்ட்டுக்கு விண்ணப்பிக்கவும் (10-ஆம் வகுப்பு மூலம் Non-ECR)",
+                "note": "PSK சரிபார்ப்பிற்கு 10-ஆம் வகுப்பு மதிப்பெண் பட்டியல் + ஆதார் + உடனடி இ-பான் கொண்டு செல்லவும்.",
+            },
+        ],
+        "moved_city": [
+            {
+                "day": "நாள் 1",
+                "owner": "பெற்றோர் / துணை + நீங்கள்",
+                "title": "குடும்பத் தலைவர் (HoF) ஒப்புதல் அல்லது வாடகை ஒப்பந்தம் மூலம் ஆதார் முகவரி மாற்றவும்",
+                "note": "உங்கள் பெயரில் மின் ரசீது இல்லாவிட்டாலும், பெற்றோர் / துணை OTP ஒப்புதல் அளித்தால் ஆன்லைனில் முகவரி மாறும்.",
+            },
+            {
+                "day": "நாள் 8",
+                "owner": "நீங்கள்",
+                "title": "வாக்காளர் தொகுதியை புதிய முகவரிக்கு மாற்றவும் (Form 8)",
+                "note": "புதிய நகரத்தில் கூடுதல் உள்ளூர் முகவரிச் சான்றாகப் பயன்படும்.",
+            },
+            {
+                "day": "நாள் 10",
+                "owner": "நீங்கள்",
+                "title": "ஆன்லைன் LL / DL முகவரி மாற்றத்திற்கு விண்ணப்பிக்கவும்",
+                "note": "புதுப்பிக்கப்பட்ட ஆதார் e-KYC தானாகவே எடுத்துக்கொள்ளப்படும்.",
+            },
+            {
+                "day": "நாள் 12",
+                "owner": "நீங்கள்",
+                "title": "பாஸ்போர்ட் மறு-வெளியீடு / புதிய விண்ணப்பம் (<1 ஆண்டு பழைய முகவரிகளைக் குறிப்பிடவும்)",
+                "note": "முக்கியம்: புதிய முகவரியில் <1 ஆண்டு வசித்தால், கடந்த 12 மாத முகவரிகளைக் கட்டாயம் குறிப்பிடவும்.",
+            },
+        ],
+        "newborn_child": [
+            {
+                "day": "நாள் 1–21",
+                "owner": "மருத்துவமனை / பெற்றோர்",
+                "title": "நகராட்சி பிறப்பு சான்றிதழ் பெறவும் (CRS போர்டல்)",
+                "note": "பிறந்து 21 நாட்களுக்குள் இலவசம்; பால் ஆதார் மற்றும் சிறார் பாஸ்போர்ட்டுக்கு இதுவே அடிப்படை ஆவணம்.",
+            },
+            {
+                "day": "நாள் 22",
+                "owner": "பெற்றோரில் ஒருவர் + குழந்தை",
+                "title": "பால் ஆதார் (நீல ஆதார், வயது < 5) பதிவு செய்யவும்",
+                "note": "5 வயது வரை குழந்தைக்கு கைரேகை தேவையில்லை; பெற்றோரில் ஒருவரின் ஆதாருடன் இணைக்கப்படும்.",
+            },
+            {
+                "day": "நாள் 25",
+                "owner": "குடும்பத் தலைவர்",
+                "title": "குடும்ப ரேஷன் கார்டில் குழந்தையின் பெயரைச் சேர்க்கவும் (NFSA)",
+                "note": "பிறப்பு சான்றிதழ் + பால் ஆதார் + குடும்பத் தலைவர் ஆதார் கொண்டு செல்லவும்.",
+            },
+            {
+                "day": "நாள் 30",
+                "owner": "இரு பெற்றோர்கள் + குழந்தை",
+                "title": "சிறார் பாஸ்போர்ட்டுக்கு விண்ணப்பிக்கவும் (Annexure D)",
+                "note": "பெற்றோரில் ஒருவரிடம் தெளிவான PV உடன் செல்லுபடியாகும் பாஸ்போர்ட் இருந்தால் காவல்துறை சரிபார்ப்பு பெரும்பாலும் தேவையில்லை.",
+            },
+        ],
+        "marriage_update": [
+            {
+                "day": "நாள் 1",
+                "owner": "தம்பதியர் இருவரும்",
+                "title": "பதிவு செய்யப்பட்ட திருமணச் சான்றிதழ் பெறவும்",
+                "note": "பெயர் மாற்றம், HoF ஆதார் மற்றும் பாஸ்போர்ட்டில் துணை பெயர் சேர்ப்பதற்கான அடிப்படை ஆவணம்.",
+            },
+            {
+                "day": "நாள் 7",
+                "owner": "துணை + நீங்கள்",
+                "title": "ஆதார் முகவரி / பெயர் புதுப்பிக்கவும் (HoF அல்லது திருமணச் சான்றிதழ் மூலம்)",
+                "note": "ஆதார்–பான் இணைப்பு பாதிக்கப்படாமல் இருக்க, பானுக்கு முன் ஆதாரை முதலில் புதுப்பிக்கவும்.",
+            },
+            {
+                "day": "நாள் 15",
+                "owner": "நீங்கள்",
+                "title": "பான் பெயரைப் பொருத்தவும் (ஆதாரில் பெயர் மாற்றியிருந்தால் மட்டும்)",
+                "note": "பெயரை மாற்றவில்லை என்றால் இதைத் தவிர்க்கலாம்.",
+            },
+            {
+                "day": "நாள் 20",
+                "owner": "பெற்றோர் + நீங்கள்",
+                "title": "பெற்றோர் ரேஷன் கார்டில் நீக்கல் சான்றிதழ் பெற்று -> துணை கார்டில் சேரவும்",
+                "note": "முக்கியம்: பெற்றோர் கார்டில் உங்கள் ஆதார் இருந்தால் புதிய கார்டில் சேர்க்க NFSA நிராகரிக்கும்.",
+            },
+            {
+                "day": "நாள் 25",
+                "owner": "நீங்கள்",
+                "title": "துணை பெயர் / புதிய முகவரியுடன் பாஸ்போர்ட் மறு-வெளியீடு செய்யவும்",
+                "note": "திருமணச் சான்றிதழ் + துணையின் பாஸ்போர்ட் நகல் (இருந்தால்) எடுத்துச் செல்லவும்.",
+            },
+        ],
+        "senior_60_plus": [
+            {
+                "day": "நாள் 1",
+                "owner": "விண்ணப்பதாரர் + MBBS மருத்துவர்",
+                "title": "Form 1A மருத்துவச் சான்றிதழ் பெறவும் (40+/60+ DL புதுப்பிப்புக்குக் கட்டாயம்)",
+                "note": "முக்கியம்: 40 வயதுக்கு மேற்பட்டவர்களுக்கு MBBS மருத்துவர் கையொப்பமிட்ட Form 1A கட்டாயம்.",
+            },
+            {
+                "day": "நாள் 3",
+                "owner": "விண்ணப்பதாரர்",
+                "title": "பாஸ்போர்ட் மறு-வெளியீடு (50+ வயதில் தானாகவே Non-ECR)",
+                "note": "50 வயதுக்கு மேற்பட்டவர்களுக்கு 10-ஆம் வகுப்பு சான்றிதழ் இல்லாமலேயே Non-ECR தகுதி கிடைக்கும்.",
+            },
+            {
+                "day": "நாள் 5",
+                "owner": "விண்ணப்பதாரர்",
+                "title": "ஆதார் மொபைல்/கைரேகை புதுப்பிப்பு + ஆயுஷ்மான் / ஓய்வூதிய e-KYC",
+                "note": "வீட்டிலிருந்தே Jeevan Pramaan வாழ்க்கைச் சான்றிதழ் & மூத்த குடிமக்கள் மருத்துவச் சலுகைகளைப் பெற உதவும்.",
+            },
+        ],
+    },
+    "hi": {
+        "turned_18": [
+            {
+                "day": "दिन 1",
+                "owner": "आप (आवश्यक हो तो अभिभावक के साथ)",
+                "title": "आधार मोबाइल OTP और पूर्ण DD/MM/YYYY जन्मतिथि सत्यापित करें",
+                "note": "मोबाइल लिंक न हो तो आधार केंद्र पर एक बार लिंक कराएं; इसके बाद बाकी सभी सेवाएँ ऑनलाइन खुल जाती हैं।",
+            },
+            {
+                "day": "दिन 2",
+                "owner": "आप",
+                "title": "मुफ़्त इंस्टेंट ई-पैन (आधार OTP से) प्राप्त करें",
+                "note": "~10 मिनट में ₹0 शुल्क पर जारी होता है (प्लास्टिक कार्ड चाहिए तभी ₹107 दें)।",
+            },
+            {
+                "day": "दिन 2",
+                "owner": "आप",
+                "title": "नए मतदाता के रूप में पंजीकरण करें (Form 6)",
+                "note": "जन्मतिथि के लिए 10वीं मार्कशीट / जन्म प्रमाण पत्र और पते के लिए आधार / बिजली बिल उपयोग करें।",
+            },
+            {
+                "day": "दिन 3",
+                "owner": "आप",
+                "title": "फेसलेस लर्निंग लाइसेंस (LL) के लिए आवेदन करें",
+                "note": "घर बैठे ऑनलाइन LL टेस्ट दें; यह 180 दिनों तक वैध रहता है।",
+            },
+            {
+                "day": "दिन 33+",
+                "owner": "आप",
+                "title": "स्थायी ड्राइविंग लाइसेंस (DL) में अपग्रेड करें (30 दिन प्रतीक्षा के बाद)",
+                "note": "LL जारी होने के बाद कम से कम 30 दिन की प्रतीक्षा अनिवार्य है; 180 दिन के भीतर टेस्ट दें।",
+            },
+            {
+                "day": "दिन 35",
+                "owner": "आप",
+                "title": "नए वयस्क पासपोर्ट के लिए आवेदन करें (10वीं पास से Non-ECR)",
+                "note": "PSK सत्यापन के लिए 10वीं मार्कशीट + आधार + इंस्टेंट ई-पैन साथ ले जाएँ।",
+            },
+        ],
+        "moved_city": [
+            {
+                "day": "दिन 1",
+                "owner": "माता-पिता / जीवनसाथी + आप",
+                "title": "मुखिया (HoF) सहमति या किराया समझौते से आधार पता बदलें",
+                "note": "आपके नाम पर बिल न होने पर भी माता-पिता/जीवनसाथी OTP से पता साझा करने की मंजूरी दे सकते हैं।",
+            },
+            {
+                "day": "दिन 8",
+                "owner": "आप",
+                "title": "मतदाता निर्वाचन क्षेत्र नए शहर में स्थानांतरित करें (Form 8)",
+                "note": "यह आपके नए शहर में एक अतिरिक्त स्थानीय पता प्रमाण बन जाता है।",
+            },
+            {
+                "day": "दिन 10",
+                "owner": "आप",
+                "title": "फेसलेस LL / DL पता परिवर्तन आवेदन करें",
+                "note": "अपडेट किया गया आधार e-KYC अपने आप लागू हो जाता है।",
+            },
+            {
+                "day": "दिन 12",
+                "owner": "आप",
+                "title": "पासपोर्ट री-इश्यू / नया आवेदन (<1 वर्ष के पुराने पते दर्ज करें)",
+                "note": "महत्वपूर्ण: यदि नए पते पर <1 वर्ष हुआ है, तो पिछले 12 महीनों के सभी पते अवश्य भरें।",
+            },
+        ],
+        "newborn_child": [
+            {
+                "day": "दिन 1–21",
+                "owner": "अस्पताल / माता-पिता",
+                "title": "नगर निगम जन्म प्रमाण पत्र प्राप्त करें (CRS पोर्टल)",
+                "note": "जन्म के 21 दिनों के भीतर निःशुल्क; बाल आधार व नाबालिग पासपोर्ट का मूल आधार दस्तावेज़।",
+            },
+            {
+                "day": "दिन 22",
+                "owner": "माता या पिता + शिशु",
+                "title": "बाल आधार (नीला आधार, उम्र < 5 वर्ष) बनवाएँ",
+                "note": "5 वर्ष तक बच्चे के बायोमेट्रिक्स नहीं लिए जाते; एक अभिभावक के आधार से जोड़ा जाता है।",
+            },
+            {
+                "day": "दिन 25",
+                "owner": "परिवार के मुखिया",
+                "title": "परिवार के राशन कार्ड में बच्चे का नाम जोड़ें (NFSA)",
+                "note": "जन्म प्रमाण पत्र + बाल आधार + मुखिया का आधार साथ रखें।",
+            },
+            {
+                "day": "दिन 30",
+                "owner": "दोनों माता-पिता + बच्चा",
+                "title": "नाबालिग पासपोर्ट के लिए आवेदन करें (Annexure D)",
+                "note": "यदि कम से कम एक अभिभावक के पास स्पष्ट PV वाला वैध पासपोर्ट है, तो पुलिस वेरिफिकेशन प्रायः नहीं होता।",
+            },
+        ],
+        "marriage_update": [
+            {
+                "day": "दिन 1",
+                "owner": "दोनों जीवनसाथी",
+                "title": "पंजीकृत विवाह प्रमाण पत्र प्राप्त करें",
+                "note": "उपनाम बदलाव, HoF आधार और पासपोर्ट में जीवनसाथी का नाम जोड़ने का मुख्य प्रमाण।",
+            },
+            {
+                "day": "दिन 7",
+                "owner": "जीवनसाथी + आप",
+                "title": "आधार पता / नाम अपडेट करें (HoF या विवाह प्रमाण पत्र से)",
+                "note": "पैन से पहले आधार अपडेट करें ताकि आधार-पैन लिंक सुरक्षित रहे।",
+            },
+            {
+                "day": "दिन 15",
+                "owner": "आप",
+                "title": "पैन में नाम अपडेट करें (केवल तभी जब आधार में उपनाम बदला हो)",
+                "note": "यदि नाम नहीं बदला है तो इस चरण को छोड़ दें।",
+            },
+            {
+                "day": "दिन 20",
+                "owner": "माता-पिता + आप",
+                "title": "माता-पिता के राशन कार्ड से नाम कटवाएँ -> जीवनसाथी के कार्ड में जोड़ें",
+                "note": "महत्वपूर्ण: पुराने कार्ड में आधार सक्रिय रहते हुए नया राशन कार्ड आवेदन अस्वीकृत हो जाता है।",
+            },
+            {
+                "day": "दिन 25",
+                "owner": "आप",
+                "title": "जीवनसाथी का नाम / नए पते के साथ पासपोर्ट री-इश्यू कराएँ",
+                "note": "विवाह प्रमाण पत्र + जीवनसाथी के पासपोर्ट की प्रति (यदि उपलब्ध हो) साथ ले जाएँ।",
+            },
+        ],
+        "senior_60_plus": [
+            {
+                "day": "दिन 1",
+                "owner": "आवेदक + MBBS डॉक्टर",
+                "title": "Form 1A मेडिकल सर्टिफिकेट बनवाएँ (40+/60+ DL नवीनीकरण हेतु अनिवार्य)",
+                "note": "महत्वपूर्ण: 40+ उम्र होने पर MBBS डॉक्टर द्वारा हस्ताक्षरित Form 1A सख्ती से अनिवार्य है।",
+            },
+            {
+                "day": "दिन 3",
+                "owner": "आवेदक",
+                "title": "पासपोर्ट री-इश्यू (50+ उम्र पर स्वतः Non-ECR)",
+                "note": "50+ नागरिकों को कक्षा 10वीं प्रमाण पत्र के बिना भी स्वतः Non-ECR श्रेणी मिलती है।",
+            },
+            {
+                "day": "दिन 5",
+                "owner": "आवेदक",
+                "title": "आधार मोबाइल/बायोमेट्रिक सिंक + वरिष्ठ / आयुष्मान लाभ",
+                "note": "इससे जीवन प्रमाण डिजिटल लाइफ सर्टिफिकेट और वरिष्ठ स्वास्थ्य e-KYC आसान हो जाती है।",
+            },
+        ],
+    },
+}
+
+LOCALIZED_UNLOCK_ACTIONS: dict[str, dict[str, dict[str, str]]] = {
+    "ta": {
+        "Update Aadhaar Address via Head-of-Family (HoF)": {
+            "title": "குடும்பத் தலைவர் (HoF) ஒப்புதல் மூலம் ஆதார் முகவரியை மாற்றவும்",
+            "cost_and_time": "₹50 · ~5–10 நாட்கள் (ஆன்லைன்)",
+            "tip": "உங்கள் பெயரில் ரசீதுகள் இல்லாவிட்டால், பெற்றோர் / துணை OTP மூலம் ஆன்லைனில் முகவரி மாற்றத்திற்கு ஒப்புதல் அளிக்கலாம்.",
+        },
+        "Update Aadhaar Address using Utility Bill / Rent / Bank Passbook": {
+            "title": "மின் ரசீது / வாடகை ஒப்பந்தம் / வங்கி பாஸ்புக் மூலம் ஆதார் முகவரியை மாற்றவும்",
+            "cost_and_time": "₹50 · ~5–10 நாட்கள் (ஆன்லைன்)",
+            "tip": "ஆதாரில் தற்போதைய முகவரி + மொபைல் OTP வந்தால், இ-பான், LL, வாக்காளர் அட்டை, பாஸ்போர்ட் அனைத்தும் எளிதாகக் கிடைக்கும்.",
+        },
+        "Get Free Instant e-PAN (Aadhaar e-KYC)": {
+            "title": "இலவச உடனடி இ-பான் பெறவும் (ஆதார் e-KYC)",
+            "cost_and_time": "இலவசம் (₹0) · ~10 நிமிடங்கள்",
+            "tip": "ஆதாரில் முழு பிறந்த தேதியும் செயலில் உள்ள மொபைலும் இருந்தால் எந்த நகலும் பதிவேற்றத் தேவையில்லை.",
+        },
+        "Apply for Physical PAN Card (Form 49A)": {
+            "title": "பிளாஸ்டிக் பான் கார்டுக்கு விண்ணப்பிக்கவும் (Form 49A)",
+            "cost_and_time": "₹101–₹107 · ~10–15 நாட்கள்",
+            "tip": "ஆதார் கார்டு ஒன்றே அடையாளம், முகவரி மற்றும் பிறந்த தேதி சான்றாகப் பயன்படும்.",
+        },
+        "Register for Voter ID (Form 6)": {
+            "title": "வாக்காளர் அட்டைக்குப் பதிவு செய்யவும் (Form 6)",
+            "cost_and_time": "இலவசம் (₹0) · BLO சரிபார்ப்பு ~2–4 வாரங்கள்",
+            "tip": "கிடைத்தவுடன் e-EPIC அட்டை பாஸ்போர்ட் / DL முகவரிச் சான்றாகவும் பயன்படும்.",
+        },
+        "Apply for Faceless Learner's Licence (LL)": {
+            "title": "RTO செல்லாமல் பழகுநர் உரிமத்திற்கு (LL) விண்ணப்பிக்கவும்",
+            "cost_and_time": "₹150–₹200 · அதே நாளில் ஆன்லைன் LL தேர்வு",
+            "tip": "ஆதார் மொபைல் OTP இருந்தால் RTO அலுவலகம் செல்லத் தேவையில்லை.",
+        },
+        "Upgrade Learner's Licence to Permanent DL": {
+            "title": "பழகுநர் உரிமத்தை நிரந்தர DL-ஆக மேம்படுத்தவும்",
+            "cost_and_time": "சுமார் ₹700 · முதலில் LL-ஐ 30+ நாட்கள் வைத்திருக்க வேண்டும்",
+            "tip": "LL பெற்ற நாளிலிருந்து குறைந்தது 30 நாட்கள் கழித்தே நிரந்தர ஓட்டுநர் தேர்வுக்குப் பதிவு செய்ய முடியும்.",
+        },
+        "Apply for Fresh Indian Passport (Adult)": {
+            "title": "புதிய இந்திய பாஸ்போர்ட்டுக்கு விண்ணப்பிக்கவும் (பெரியவர்)",
+            "cost_and_time": "₹1,500 சாதாரணம் · PSK சந்திப்பு + காவல்துறை சரிபார்ப்பு",
+            "tip": "10-ஆம் வகுப்பு மதிப்பெண் பட்டியல் சேர்த்தால் தானாகவே Non-ECR (ECNR) தகுதி கிடைக்கும்.",
+        },
+        "Apply for State Income Certificate": {
+            "title": "மாநில வருமான சான்றிதழுக்கு விண்ணப்பிக்கவும்",
+            "cost_and_time": "₹15–₹100 · ~7–15 நாட்கள் (வட்டாட்சியர் சரிபார்ப்பு)",
+            "tip": "கையொப்பமிட்ட வருமான சுய-உறுதிமொழி + ரேஷன் கார்டு / சம்பள ரசீது இணைக்கவும்.",
+        },
+    },
+    "hi": {
+        "Update Aadhaar Address via Head-of-Family (HoF)": {
+            "title": "परिवार के मुखिया (HoF) की सहमति से आधार पता अपडेट करें",
+            "cost_and_time": "₹50 · ~5–10 दिन (ऑनलाइन)",
+            "tip": "यदि आपके नाम पर कोई बिल नहीं है, तो माता-पिता/जीवनसाथी OTP के ज़रिए आपका पता ऑनलाइन मंजूर कर सकते हैं।",
+        },
+        "Update Aadhaar Address using Utility Bill / Rent / Bank Passbook": {
+            "title": "बिजली बिल / किराया समझौता / बैंक पासबुक से आधार पता अपडेट करें",
+            "cost_and_time": "₹50 · ~5–10 दिन (ऑनलाइन)",
+            "tip": "आधार में नया पता व सक्रिय मोबाइल OTP आने पर ई-पैन, LL, वोटर आईडी और पासपोर्ट आसान हो जाते हैं।",
+        },
+        "Get Free Instant e-PAN (Aadhaar e-KYC)": {
+            "title": "मुफ़्त इंस्टेंट ई-पैन प्राप्त करें (आधार e-KYC)",
+            "cost_and_time": "निःशुल्क (₹0) · ~10 मिनट",
+            "tip": "यदि आधार में पूर्ण जन्मतिथि और सक्रिय मोबाइल है तो किसी दस्तावेज़ अपलोड की जरूरत नहीं।",
+        },
+        "Apply for Physical PAN Card (Form 49A)": {
+            "title": "भौतिक पैन कार्ड के लिए आवेदन करें (Form 49A)",
+            "cost_and_time": "₹101–₹107 · ~10–15 दिन",
+            "tip": "आधार कार्ड अकेले पहचान, पता और जन्मतिथि तीनों का काम करता है।",
+        },
+        "Register for Voter ID (Form 6)": {
+            "title": "वोटर आईडी के लिए पंजीकरण करें (Form 6)",
+            "cost_and_time": "निःशुल्क (₹0) · BLO सत्यापन ~2–4 सप्ताह",
+            "tip": "जारी होने के बाद e-EPIC पासपोर्ट व DL में पता प्रमाण के रूप में भी काम आता है।",
+        },
+        "Apply for Faceless Learner's Licence (LL)": {
+            "title": "फेसलेस लर्निंग लाइसेंस (LL) के लिए आवेदन करें",
+            "cost_and_time": "₹150–₹200 · उसी दिन ऑनलाइन LL टेस्ट",
+            "tip": "सक्रिय आधार मोबाइल OTP के साथ RTO जाने की आवश्यकता नहीं होती।",
+        },
+        "Upgrade Learner's Licence to Permanent DL": {
+            "title": "लर्निंग लाइसेंस को स्थायी DL में अपग्रेड करें",
+            "cost_and_time": "लगभग ₹700 · पहले LL कम से कम 30+ दिन पुराना हो",
+            "tip": "RTO ड्राइविंग टेस्ट बुक करने से पहले LL जारी हुए 30 दिन पूरे होना आवश्यक है।",
+        },
+        "Apply for Fresh Indian Passport (Adult)": {
+            "title": "नए भारतीय पासपोर्ट के लिए आवेदन करें (वयस्क)",
+            "cost_and_time": "₹1,500 सामान्य · PSK अपॉइंटमेंट + पुलिस वेरिफिकेशन",
+            "tip": "10वीं की मार्कशीट जोड़ने से स्वतः Non-ECR (ECNR) दर्जा मिल जाता है।",
+        },
+        "Apply for State Income Certificate": {
+            "title": "राज्य आय प्रमाण पत्र के लिए आवेदन करें",
+            "cost_and_time": "₹15–₹100 · ~7–15 दिन (तहसीलदार सत्यापन)",
+            "tip": "हस्ताक्षरित आय स्व-घोषणा + राशन कार्ड / वेतन पर्ची संलग्न करें।",
+        },
+    },
+}
+
+LOCALIZED_RESCUE_PLAYBOOKS: dict[str, dict[str, dict[str, Any]]] = {
+    "ta": {
+        "passport_pv_adverse": {
+            "title": "பாஸ்போர்ட்: காவல்துறை சரிபார்ப்பு (PV) நிலுவை / சிக்கல்",
+            "cause": "காவல்துறை வந்தபோது விண்ணப்பதாரர் இல்லாமல் இருந்திருக்கலாம், <1 ஆண்டு குடியிருந்து பழைய முகவரியைக் குறிப்பிடாமல் இருந்திருக்கலாம், அல்லது முகவரிச் சான்று வேறுபட்டிருக்கலாம்.",
+            "steps": [
+                "passportindia.gov.in தளத்தில் உள்நுழைந்து -> 'Track Application Status' பகுதியில் சரியான Police Verification குறிப்பைப் பார்க்கவும்.",
+                "மண்டல பாஸ்போர்ட் அலுவலகத்தின் (RPO) Enquiry Counter சந்திப்பிற்கு முன்பதிவு செய்யுங்கள் (மீண்டும் புதிய விண்ணப்பம் சமர்ப்பிக்க வேண்டாம்!).",
+                "தற்போதைய முகவரிச் சான்றுகள் + கடந்த 1 ஆண்டு பழைய முகவரிச் சான்றுகள் + வாடகை வீடு எனில் வீட்டு உரிமையாளர்/அண்டை வீட்டார் ஒப்புதல் எடுத்துச் செல்லவும்.",
+                "RPO அலுவலகத்தில் எழுத்துப்பூர்வ விளக்கம் அளித்து Re-Police Verification கோரவும்.",
+            ],
+            "escalation": "காவல்துறை வருகைக்குப் பிறகும் 30 நாட்களுக்கு மேல் நிலுவையில் இருந்தால் CPGRAMS (pgportal.gov.in -> Ministry of External Affairs) மூலம் புகார் அளிக்கலாம்.",
+        },
+        "dl_ll_expired": {
+            "title": "ஓட்டுநர் உரிமம்: LL காலாவதி (180 நாட்களுக்குப் பின்)",
+            "cause": "6 மாத (180 நாள்) LL செல்லுபடியாகும் காலத்திற்குள் நிரந்தர ஓட்டுநர் உரிமத் தேர்வில் தேர்ச்சி பெறாததால் ஏற்பட்டது.",
+            "steps": [
+                "காலாவதியான LL-ஐப் புதுப்பிக்க முடியாது—sarathi.parivahan.gov.in தளத்தில் புதிய Learner's Licence-க்கு விண்ணப்பிக்க வேண்டும்.",
+                "'Application for New Learner Licence' தேர்ந்தெடுத்து -> உங்கள் மாநிலத்தில் கேட்டால் 'Hold Expired LL' என்பதைத் டிக் செய்யவும்.",
+                "LL கட்டணத்தை (~₹150–₹200) மீண்டும் செலுத்தி LL தேர்வை எழுதவும்.",
+                "குறிப்பு: புதிய LL செயல்படுத்தப்பட்ட பிறகு நிரந்தர DL தேர்வுக்குப் பதிவு செய்யலாம் (30 நாள் காத்திருப்பு மீண்டும் பொருந்துமா என்பதை மாநில RTO விதியில் சரிபார்க்கவும்).",
+            ],
+            "escalation": "மாநில போக்குவரத்து ஆணையர் / Parivahan உதவி மையம்.",
+        },
+        "pan_aadhaar_mismatch": {
+            "title": "பான்–ஆதார் இணைப்பு தோல்வி (பெயர் / பிறந்த தேதி பிழை)",
+            "cause": "பான் தரவுத்தளத்திற்கும் UIDAI ஆதாரிற்கும் இடையே பெயர், பிறந்த தேதி அல்லது பாலினம் வேறுபடுவதால் இணைப்பு தோல்வியடைகிறது.",
+            "steps": [
+                "e-Aadhaar PDF மற்றும் PAN கார்டில் உள்ள பெயர் எழுத்துக்களையும் DD/MM/YYYY பிறந்த தேதியையும் ஒப்பிடவும்.",
+                "ஆதாரில் பிழை இருந்தால்: myaadhaar.uidai.gov.in மூலம் (அல்லது DOB/பெயருக்கு ஆதார் சேவா கேந்திரா) புதுப்பிக்கவும்.",
+                "பானில் பிழை இருந்தால்: Protean (NSDL) அல்லது UTIITSL தளத்தில் ஆதார் e-KYC மூலம் PAN திருத்தம் சமர்ப்பிக்கவும்.",
+                "தரவு ஒத்திசைவதற்கு 7–10 நாட்கள் காத்திருந்து, பின்னர் incometax.gov.in தளத்தில் 'Link Aadhaar' முயற்சிக்கவும்.",
+            ],
+            "escalation": "Protean / Income Tax e-Nivaran குறைதீர் போர்டல்.",
+        },
+        "aadhaar_no_mobile": {
+            "title": "ஆதார்: மொபைல் எண் இணைக்கப்படவில்லை / நிராகரிப்பு",
+            "cause": "செயலில் உள்ள மொபைல் எண் இணைக்கப்படாததால் ஆன்லைன் e-KYC சேவைகள் (LL, உடனடி இ-பான், ஆன்லைன் ஆதார் முகவரி மாற்றம்) வேலை செய்யாது.",
+            "steps": [
+                "மொபைல் எண் இணைப்பு/மாற்றத்தை ஆன்லைனில் செய்ய முடியாது—அங்கீகரிக்கப்பட்ட ஆதார் சேவா கேந்திரா, வங்கி அல்லது தபால் அலுவலகத்திற்கு நேரில் செல்லவும்.",
+                "appointments.uidai.gov.in தளத்தில் 'Aadhaar Update' -> 'Mobile Number' ஸ்லாட் முன்பதிவு செய்யலாம்.",
+                "மொபைல் எண் இணைப்பதற்கு மட்டும் ஆவணங்கள் எதுவும் தேவையில்லை—உங்கள் கைரேகை/கண் சரிபார்ப்பும் ₹50 கட்டணமும் போதும்.",
+                "புதுப்பிப்பு பொதுவாக 48–72 மணி நேரத்தில் செயல்படுத்தப்படும் (URN மூலம் கண்காணிக்கவும்).",
+            ],
+            "escalation": "UIDAI இலவச எண் 1947 அல்லது myaadhaar.uidai.gov.in Grievance.",
+        },
+        "state_cert_delay": {
+            "title": "மாநில சான்றிதழ் தாமதம் / வருவாய் அலுவலக நிறுத்தம்",
+            "cause": "VAO / RI / வட்டாட்சியர் கள ஆய்வு நிலுவை, மங்கலான ஸ்கேன் அல்லது சுய-உறுதிமொழி / வாரிசு சான்று இல்லாமை.",
+            "steps": [
+                "உங்கள் விண்ணப்ப எண் (Application Reference Number) கொண்டு மாநில இ-சேவை / e-District தளத்தில் அதிகாரியின் குறிப்பைப் பார்க்கவும்.",
+                "'Query / Send Back' எனக் குறிக்கப்பட்டிருந்தால், புதிய விண்ணப்பம் போட்டு மீண்டும் பணம் செலுத்தாமல் உங்கள் உள்நுழைவிலேயே கோரப்பட்ட தெளிவான ஸ்கேனைப் பதிவேற்றவும்.",
+                "அச்சிடப்பட்ட விண்ணப்ப ரசீது மற்றும் அசல் சான்றுகளுடன் உள்ளூர் VAO / தலத்தி / லேக்பாலைச் சந்தித்து கள ஒப்புதல் பெறவும்.",
+                "மாநில பொதுச் சேவை உரிமைச் சட்டம் (RTPS SLA — பொதுவாக 15–21 நாட்கள்) தாண்டினால் ஆன்லைனில் First Appeal / CM தனிப்பிரிவில் புகார் செய்யவும்.",
+            ],
+            "escalation": "மாநில RTPS மேல்முறையீட்டு அதிகாரி / pgportal.gov.in.",
+        },
+    },
+    "hi": {
+        "passport_pv_adverse": {
+            "title": "पासपोर्ट: पुलिस वेरिफिकेशन (PV) लंबित / प्रतिकूल",
+            "cause": "पुलिस विजिट के समय आवेदक घर पर न हों, <1 वर्ष निवास का पिछला पता न भरा हो, या पता प्रमाण वर्तमान पते से मेल न खाता हो।",
+            "steps": [
+                "passportindia.gov.in पर लॉगिन करें -> 'Track Application Status' में पुलिस वेरिफिकेशन टिप्पणी देखें।",
+                "क्षेत्रीय पासपोर्ट कार्यालय (RPO) के Enquiry Counter का अपॉइंटमेंट बुक करें (नया डुप्लीकेट आवेदन न करें!)।",
+                "मूल वर्तमान पता प्रमाण + पिछले 1 वर्ष के पते के प्रमाण + किरायेदार हों तो मकान मालिक/पड़ोसी की पुष्टि साथ ले जाएँ।",
+                "RPO में लिखित स्पष्टीकरण जमा कर Re-Police Verification शुरू कराएँ।",
+            ],
+            "escalation": "पुलिस विजिट के 30+ दिन बाद भी लंबित हो तो CPGRAMS (pgportal.gov.in -> विदेश मंत्रालय) पर शिकायत करें।",
+        },
+        "dl_ll_expired": {
+            "title": "ड्राइविंग लाइसेंस: लर्निंग लाइसेंस समाप्त (180 दिन बाद)",
+            "cause": "6 माह (180 दिन) की LL वैधता अवधि के भीतर स्थायी DL टेस्ट पास नहीं हो पाया।",
+            "steps": [
+                "समाप्त हो चुके LL का नवीनीकरण नहीं होता—आपको sarathi.parivahan.gov.in पर नए लर्निंग लाइसेंस के लिए आवेदन करना होगा।",
+                "'Application for New Learner Licence' चुनें -> यदि राज्य पूछे तो 'Hold Expired LL' विकल्प टिक करें।",
+                "LL शुल्क (~₹150–₹200) फिर से जमा करें और LL टेस्ट पूरा करें।",
+                "नोट: नया LL सक्रिय होने के बाद स्थायी DL टेस्ट बुक कर सकते हैं (30-दिन प्रतीक्षा नियम अपने राज्य RTO में जांचें)।",
+            ],
+            "escalation": "राज्य परिवहन आयुक्त / Parivahan शिकायत हेल्पडेस्क।",
+        },
+        "pan_aadhaar_mismatch": {
+            "title": "पैन–आधार लिंक विफल (नाम / जन्मतिथि अंतर)",
+            "cause": "पैन डेटाबेस और UIDAI आधार में नाम, जन्मतिथि या लिंग अलग होने से लिंक विफल या पैन निष्क्रिय होता है।",
+            "steps": [
+                "e-Aadhaar PDF और पैन कार्ड पर सटीक स्पेलिंग व DD/MM/YYYY जन्मतिथि का मिलान करें।",
+                "यदि आधार गलत है: myaadhaar.uidai.gov.in या आधार सेवा केंद्र पर जन्मतिथि/नाम अपडेट कराएँ।",
+                "यदि पैन गलत है: Protean (NSDL) या UTIITSL पर आधार e-KYC के ज़रिए PAN सुधार आवेदन करें।",
+                "डेटाबेस सिंक होने के लिए 7–10 दिन प्रतीक्षा करें, फिर incometax.gov.in पर 'Link Aadhaar' पुनः प्रयास करें।",
+            ],
+            "escalation": "Protean / आयकर विभाग e-Nivaran शिकायत पोर्टल।",
+        },
+        "aadhaar_no_mobile": {
+            "title": "आधार: मोबाइल नंबर लिंक नहीं / अस्वीकृत",
+            "cause": "सक्रिय मोबाइल नंबर लिंक न होने के कारण ऑनलाइन e-KYC सेवाएँ (फेसलेस DL, इंस्टेंट ई-पैन, ऑनलाइन आधार पता अपडेट) काम नहीं करतीं।",
+            "steps": [
+                "मोबाइल नंबर जोड़ना/बदलना ऑनलाइन नहीं हो सकता—नज़दीकी अधिकृत आधार सेवा केंद्र, बैंक या डाकघर जाएँ।",
+                "appointments.uidai.gov.in पर 'Aadhaar Update' -> 'Mobile Number' स्लॉट बुक करें।",
+                "केवल मोबाइल लिंकिंग के लिए कोई दस्तावेज़ नहीं चाहिए—बायोमेट्रिक सत्यापन और ₹50 शुल्क पर्याप्त है।",
+                "अपडेट सामान्यतः 48–72 घंटों में सक्रिय हो जाता है (URN से ट्रैक करें)।",
+            ],
+            "escalation": "UIDAI टोल-फ्री 1947 या myaadhaar.uidai.gov.in Grievance।",
+        },
+        "state_cert_delay": {
+            "title": "राज्य प्रमाण पत्र देरी / तहसील कार्यालय पर रुका",
+            "cause": "तहसीलदार/लेखपाल/पटवारी स्थलीय सत्यापन बाकी होना, धुंधला स्कैन, या स्व-घोषणा/वंशावली प्रमाण की कमी।",
+            "steps": [
+                "अपने Application Reference Number से राज्य e-District पोर्टल पर अधिकारी की टिप्पणी (Remark) देखें।",
+                "यदि 'Query / Send Back' दिखे तो नया आवेदन न भरें—अपने लॉगिन से मांगी गई स्पष्ट फ़ाइल अपलोड करें।",
+                "आवेदन की प्रिंटेड पर्ची व मूल दस्तावेज़ लेकर स्थानीय लेखपाल / पटवारी / VAO से मिलें।",
+                "यदि राज्य की लोक सेवा गारंटी (RTPS — सामान्यतः 15–21 दिन) सीमा पार हो गई है, तो ऑनलाइन प्रथम अपील / CM हेल्पलाइन में शिकायत दर्ज करें।",
+            ],
+            "escalation": "राज्य RTPS अपीलीय प्राधिकारी / pgportal.gov.in।",
+        },
+    },
+}
+
+LOCALIZED_PORTAL_PRESET_LABELS: dict[str, dict[str, str]] = {
+    "ta": {
+        "sarathi_photo": "சாரதி (ஓட்டுநர் உரிமம்) — விண்ணப்பதாரர் புகைப்படம்",
+        "sarathi_sign": "சாரதி (ஓட்டுநர் உரிமம்) — கையொப்பப் படம்",
+        "pan_photo": "Protean / UTIITSL பான் — புகைப்படம்",
+        "eci_photo": "வாக்காளர் போர்டல் (Form 6) — புகைப்படம்",
+    },
+    "hi": {
+        "sarathi_photo": "सारथी (ड्राइविंग लाइसेंस) — आवेदक फ़ोटो",
+        "sarathi_sign": "सारथी (ड्राइविंग लाइसेंस) — हस्ताक्षर स्कैन",
+        "pan_photo": "Protean / UTIITSL पैन — फ़ोटोग्राफ़",
+        "eci_photo": "मतदाता पोर्टल (Form 6) — फ़ोटो",
+    },
+}
+
+
+def get_localized_rescue_playbook(scenario_id: str, lang: str = "en") -> dict[str, Any]:
+    """Return a copy of the rescue playbook localized for Tamil/Hindi or English fallback."""
+    base = dict(RESCUE_PLAYBOOKS[scenario_id])
+    loc = LOCALIZED_RESCUE_PLAYBOOKS.get(lang, {}).get(scenario_id)
+    if loc:
+        base.update(loc)
+    return base
+
+
+def get_localized_upload_preset_label(preset_id: str, lang: str = "en") -> str:
+    """Return a localized upload preset label."""
+    return LOCALIZED_PORTAL_PRESET_LABELS.get(lang, {}).get(preset_id, PORTAL_UPLOAD_PRESETS[preset_id]["label"])

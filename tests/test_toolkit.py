@@ -218,3 +218,61 @@ def test_localized_toolkit_data_labels() -> None:
         assert len(LOCALIZED_HOUSEHOLD_ASSETS[lang]) >= 8
     assert get_localized_label(LOCALIZED_LIFE_EVENT_TITLES, "ta", "turned_18", "fallback") != "fallback"
     assert get_localized_label(LOCALIZED_LIFE_EVENT_TITLES, "te", "turned_18", "fallback") == "fallback"
+
+
+def test_localized_roadmap_unblocker_rescue_and_shield_content() -> None:
+    from src.i18n import SUPPORTED_LANGUAGES, get_toolkit_strings
+    from src.toolkit import (
+        analyze_identity_mismatch,
+        build_life_event_roadmap,
+        get_localized_rescue_playbook,
+        get_localized_upload_preset_label,
+        verify_portal_or_message,
+    )
+
+    required_keys = (
+        "badge_done",
+        "badge_ready",
+        "badge_wait",
+        "roadmap_ready_summary",
+        "owner_label",
+        "need_first_label",
+        "step_label",
+        "need_any_label",
+        "docs_ready_progress",
+        "pf_no_mismatch",
+        "pf_download_btn",
+    )
+    for lang in SUPPORTED_LANGUAGES:
+        tk = get_toolkit_strings(lang.code)
+        for key in required_keys:
+            assert key in tk and tk[key]
+
+    rm_ta = build_life_event_roadmap("turned_18", owned_assets=set(), state="Tamil Nadu", lang="ta")
+    assert "நாள்" in rm_ta["steps"][0]["day"]
+    assert "ஆதார்" in rm_ta["steps"][0]["title"]
+    assert "தமிழ்நாடு" in rm_ta["state_overlay"]["edistrict_name"]
+
+    rm_hi = build_life_event_roadmap("turned_18", owned_assets=set(), lang="hi")
+    assert "दिन" in rm_hi["steps"][0]["day"]
+    assert "आधार" in rm_hi["steps"][0]["title"]
+
+    plan_ta = solve_unlock_path({"aadhaar_old_addr", "parent_aadhaar", "tenth_cert"}, "driving_license_ll", lang="ta")
+    assert plan_ta["status"] == "unlocked_chain"
+    assert "ஆதார்" in plan_ta["steps"][0].title
+    blocked_ta = solve_unlock_path(set(), "driving_license_ll", lang="ta")
+    assert blocked_ta["status"] == "blocked"
+    assert "அடிப்படை" in blocked_ta["summary"]
+
+    pb_ta = get_localized_rescue_playbook("passport_pv_adverse", lang="ta")
+    assert "காவல்துறை" in pb_ta["title"]
+    assert "passportindia.gov.in" in pb_ta["steps"][0]
+
+    mismatch_ta = analyze_identity_mismatch("S. Karthik", "2001", "Karthik Subramanian", "15/08/2001", lang="ta")
+    assert mismatch_ta["risk"] == "high"
+    assert any("முதலெழுத்து" in item["title"] or "ஆண்டு" in item["title"] for item in mismatch_ta["issues"])
+
+    scam_ta = verify_portal_or_message("https://parivahansewa-online.com", service_id="driving_license", lang="ta")
+    assert scam_ta["risk"] == "scam"
+    assert "போலி" in scam_ta["findings"][0]
+    assert "சாரதி" in get_localized_upload_preset_label("sarathi_photo", "ta")

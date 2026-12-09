@@ -31,6 +31,8 @@ from src.toolkit import (
     build_printable_pack_html,
     check_and_optimize_upload,
     get_localized_label,
+    get_localized_rescue_playbook,
+    get_localized_upload_preset_label,
     get_state_overlay,
     LOCALIZED_HOUSEHOLD_ASSETS,
     LOCALIZED_LIFE_EVENT_TITLES,
@@ -218,6 +220,25 @@ def inject_custom_css() -> None:
         }
 
         /* Prevent button text truncation across suggestion, service & portal buttons */
+        [data-testid="stVerticalBlockBorderWrapper"],
+        [data-testid="stVerticalBlockBorderWrapper"] > div {
+            overflow-x: hidden !important;
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] > div {
+            padding-left: 0.35rem !important;
+            padding-right: 0.35rem !important;
+        }
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stMarkdownContainer"] code,
+        .vz-meta-box,
+        .vz-meta-box a {
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+            white-space: normal !important;
+            max-width: 100% !important;
+        }
         .stButton > button,
         .stDownloadButton > button,
         .stLinkButton > a {
@@ -927,7 +948,7 @@ def main() -> None:
 
             # -------- TAB 1: Interactive Checklist + State Overlay + Pre-Fill Pack --------
             with tab_check:
-                state_overlay = get_state_overlay(user_state)
+                state_overlay = get_state_overlay(user_state, lang=selected_lang)
                 if state_overlay:
                     st.markdown(
                         f"""
@@ -945,7 +966,7 @@ def main() -> None:
 
                 if active_service is None:
                     if st.session_state.last_web_results:
-                        st.caption("Live official web references for your query:")
+                        st.caption(tk_ui["live_web_refs"])
                         for res in st.session_state.last_web_results:
                             st.markdown(f"- **[{res['title']}]({res['url']})**  \n  {res['snippet']}")
                     else:
@@ -1027,7 +1048,7 @@ def main() -> None:
                         if applicable_count > 0:
                             st.progress(
                                 ready_count / applicable_count,
-                                text=f"{ready_count} / {applicable_count} mandatory documents ready",
+                                text=tk_ui["docs_ready_progress"].format(ready=ready_count, total=applicable_count),
                             )
 
                         for doc in docs:
@@ -1049,7 +1070,7 @@ def main() -> None:
 
                             with st.expander(ui["alternatives"]):
                                 if doc.get("condition"):
-                                    st.caption(f"Condition: {doc['condition']}")
+                                    st.caption(f"{tk_ui['condition_label']} {doc['condition']}")
                                 for opt in doc.get("accepted_options", []):
                                     st.markdown(f"- {opt}")
                                 if doc.get("notes"):
@@ -1071,12 +1092,12 @@ def main() -> None:
                                 if missing_docs
                                 else f"All required documents for {active_service['name']} are ready."
                             )
-                            voice_label = "Speak or type docs you have / missing"
+                            voice_label = tk_ui["voice_label"]
                             render_voice_widget(speak_summary, selected_lang, placeholder_label=voice_label)
                             voice_cmd = st.text_input(
                                 voice_label,
                                 key=f"voice_cmd_{active_service['id']}_{chosen_sub_id}",
-                                placeholder="e.g. I have Aadhaar and 10th marksheet",
+                                placeholder=tk_ui["voice_placeholder"],
                             )
                             if st.button(ui["auto_tick_btn"], key=f"voice_apply_{active_service['id']}", width="stretch"):
                                 temp_checked = dict(st.session_state.checked_docs)
@@ -1093,7 +1114,7 @@ def main() -> None:
                                             st.session_state.pending_checkbox_sync[d_key] = d_val
                                     st.rerun()
                                 else:
-                                    st.info("Mention document names like Aadhaar, PAN, 10th marksheet, Birth Certificate, or Electricity Bill.")
+                                    st.info(tk_ui["voice_hint"])
 
                         pack_html = build_printable_pack_html(
                             service=active_service,
@@ -1137,16 +1158,24 @@ def main() -> None:
                         format_func=lambda k: get_localized_label(LOCALIZED_HOUSEHOLD_ASSETS, selected_lang, k, HOUSEHOLD_ASSETS[k]),
                         key="life_event_assets",
                     )
-                    roadmap = build_life_event_roadmap(event_id, set(owned_assets), state=user_state)
+                    roadmap = build_life_event_roadmap(event_id, set(owned_assets), state=user_state, lang=selected_lang)
                     st.info(
-                        f"**{roadmap['ready_now']} step(s) ready now** · Estimated Gov Fees: **₹{roadmap['total_fee_inr']}**"
+                        tk_ui["roadmap_ready_summary"].format(ready=roadmap["ready_now"], fee=roadmap["total_fee_inr"])
                     )
                     for idx, step in enumerate(roadmap["steps"], 1):
-                        badge = "DONE" if step["status"] == "done" else ("READY" if step["status"] == "ready" else "WAIT")
-                        req_txt = f"  \nNeed first: {', '.join(step['missing_reqs'])}" if step["missing_reqs"] else ""
+                        badge = (
+                            tk_ui["badge_done"]
+                            if step["status"] == "done"
+                            else (tk_ui["badge_ready"] if step["status"] == "ready" else tk_ui["badge_wait"])
+                        )
+                        req_txt = (
+                            f"  \n{tk_ui['need_first_label']} {', '.join(step['missing_reqs'])}"
+                            if step["missing_reqs"]
+                            else ""
+                        )
                         st.markdown(
                             f"**{idx}. [{badge}] {step['day']} — {step['title']}**  \n"
-                            f"Owner: *{step['owner']}* · `{step['portal']}` · ₹{step['fee_inr']}{req_txt}  \n"
+                            f"{tk_ui['owner_label']} *{step['owner']}* · `{step['portal']}` · ₹{step['fee_inr']}{req_txt}  \n"
                             f"<small>{html.escape(step['note'])}</small>",
                             unsafe_allow_html=True,
                         )
@@ -1171,14 +1200,14 @@ def main() -> None:
                         format_func=lambda k: get_localized_label(LOCALIZED_OWNABLE_DOCS, selected_lang, k, OWNABLE_DOCS[k]),
                         key="unblocker_owned",
                     )
-                    plan = solve_unlock_path(set(owned_ids), target_id, state=user_state)
+                    plan = solve_unlock_path(set(owned_ids), target_id, state=user_state, lang=selected_lang)
                     if plan["status"] == "already_held":
                         st.success(plan["summary"])
                     elif plan["status"] in ("direct", "unlocked_chain"):
                         st.success(plan["summary"])
                         for idx, step in enumerate(plan["steps"], 1):
                             st.markdown(
-                                f"**Step {idx}: {step.title}**  \n"
+                                f"**{tk_ui['step_label']} {idx}: {step.title}**  \n"
                                 f"`{step.portal}` · {step.cost_and_time}  \n"
                                 f"*{step.tip}*"
                             )
@@ -1191,7 +1220,7 @@ def main() -> None:
                     else:
                         st.warning(plan["summary"])
                         for hint in plan["missing_hints"]:
-                            st.markdown(f"- Need any one of: **{hint}**")
+                            st.markdown(f"- {tk_ui['need_any_label']} **{hint}**")
 
             # -------- TAB 3: Sarkari Scam Shield & Local Pre-Flight Check --------
             with tab_preflight:
@@ -1209,12 +1238,12 @@ def main() -> None:
                         tk_ui["scam_input_label"],
                         key="scam_text",
                         height=76,
-                        placeholder="e.g. https://parivahansewa-online.com or 'Pay Rs 1200 for Voter ID'",
+                        placeholder=tk_ui["scam_placeholder"],
                     )
                     claimed_svc = st.selectbox(
                         tk_ui["claimed_service_label"],
                         options=[""] + list(OFFICIAL_SERVICE_INFO.keys()),
-                        format_func=lambda k: "General / Auto-detect" if not k else OFFICIAL_SERVICE_INFO[k]["name"],
+                        format_func=lambda k: tk_ui["general_service"] if not k else ui["service_labels"].get(k, OFFICIAL_SERVICE_INFO[k]["name"]),
                         key="scam_service",
                     )
                     quoted_fee = st.number_input(tk_ui["quoted_fee_label"], min_value=0, max_value=100000, value=0, step=50, key="scam_fee")
@@ -1223,6 +1252,7 @@ def main() -> None:
                             suspect_text,
                             service_id=claimed_svc or None,
                             quoted_fee_inr=int(quoted_fee) if quoted_fee > 0 else None,
+                            lang=selected_lang,
                         )
                         if verdict["risk"] == "scam":
                             st.error(tk_ui["verdict_scam"])
@@ -1237,8 +1267,9 @@ def main() -> None:
                             st.markdown(f"- {finding}")
                         if verdict["recommended_portal"]:
                             rec = verdict["recommended_portal"]
+                            rec_label = ui["service_labels"].get(claimed_svc, rec["name"]) if claimed_svc else rec["name"]
                             st.link_button(
-                                f"{tk_ui['use_official_btn']}: {rec['name']}",
+                                f"{tk_ui['use_official_btn']}: {rec_label}",
                                 rec["url"],
                                 icon=":material/verified_user:",
                                 width="stretch",
@@ -1249,28 +1280,28 @@ def main() -> None:
 
                     with st.expander(tk_ui["mismatch_section"], expanded=True):
                         c1, c2 = st.columns(2)
-                        n1 = c1.text_input("Name on Doc 1 (e.g. Aadhaar)", key="pf_n1", placeholder="Karthik S")
-                        d1 = c2.text_input("DOB on Doc 1", key="pf_d1", placeholder="15/08/2001 or 2001")
-                        n2 = c1.text_input("Name on Doc 2 (e.g. 10th/PAN)", key="pf_n2", placeholder="S. Karthik")
-                        d2 = c2.text_input("DOB on Doc 2", key="pf_d2", placeholder="15-08-2001")
+                        n1 = c1.text_input(tk_ui["pf_name1"], key="pf_n1", placeholder="Karthik S")
+                        d1 = c2.text_input(tk_ui["pf_dob1"], key="pf_d1", placeholder="15/08/2001 or 2001")
+                        n2 = c1.text_input(tk_ui["pf_name2"], key="pf_n2", placeholder="S. Karthik")
+                        d2 = c2.text_input(tk_ui["pf_dob2"], key="pf_d2", placeholder="15-08-2001")
                         if any((n1.strip(), d1.strip(), n2.strip(), d2.strip())):
-                            report = analyze_identity_mismatch(n1, d1, n2, d2)
+                            report = analyze_identity_mismatch(n1, d1, n2, d2, lang=selected_lang)
                             if not report["issues"]:
-                                st.success("No name or DOB mismatch risks detected.")
+                                st.success(tk_ui["pf_no_mismatch"])
                             else:
                                 for issue in report["issues"]:
                                     box_fn = st.error if issue["severity"] == "high" else st.warning
-                                    box_fn(f"**{issue['title']}**: {issue['detail']}\n\n*Fix:* {issue['fix']}")
+                                    box_fn(f"**{issue['title']}**: {issue['detail']}\n\n*{tk_ui['pf_fix_label']}* {issue['fix']}")
 
                     with st.expander(tk_ui["photo_section"], expanded=False):
                         preset_id = st.selectbox(
-                            "Portal Preset",
+                            tk_ui["pf_preset_label"],
                             options=list(PORTAL_UPLOAD_PRESETS.keys()),
-                            format_func=lambda k: PORTAL_UPLOAD_PRESETS[k]["label"],
+                            format_func=lambda k: get_localized_upload_preset_label(k, selected_lang),
                             key="pf_preset",
                         )
                         uploaded = st.file_uploader(
-                            "Select photo/signature image (processed locally)",
+                            tk_ui["pf_upload_label"],
                             type=["jpg", "jpeg", "png", "webp"],
                             key="pf_upload",
                         )
@@ -1282,13 +1313,13 @@ def main() -> None:
                                     f"Limit: <= {opt['max_kb']} KB"
                                 )
                                 if opt["passes_original"]:
-                                    st.success("Original file already meets portal size & format limits.")
+                                    st.success(tk_ui["pf_original_ok"])
                                 else:
                                     st.info(
                                         f"Resized locally to {opt['optimized_dims'][0]}×{opt['optimized_dims'][1]} JPEG ({opt['optimized_kb']} KB)."
                                     )
                                 st.download_button(
-                                    f"Download Portal-Ready JPEG ({opt['optimized_kb']} KB)",
+                                    tk_ui["pf_download_btn"].format(kb=opt["optimized_kb"]),
                                     data=opt["optimized_bytes"],
                                     file_name=f"{preset_id}_ready.jpg",
                                     mime="image/jpeg",
@@ -1306,7 +1337,7 @@ def main() -> None:
                     format_func=lambda k: get_localized_label(LOCALIZED_RESCUE_TITLES, selected_lang, k, RESCUE_PLAYBOOKS[k]["title"]),
                     key="rescue_select",
                 )
-                pb = RESCUE_PLAYBOOKS[scenario_id]
+                pb = get_localized_rescue_playbook(scenario_id, lang=selected_lang)
                 st.caption(f"**{tk_ui['rescue_cause']}** {pb['cause']}")
                 for idx, step in enumerate(pb["steps"], 1):
                     st.markdown(f"{idx}. {step}")
