@@ -624,7 +624,7 @@
         {
           "id": "address_update",
           "name": "Aadhaar Address Update (Online / Offline)",
-          "fees": "₹50 (at Aadhaar Kendra or online via myAadhaar; check UIDAI portal for any active free online update window).",
+          "fees": "₹75 (at Aadhaar Kendra/ASK or online via myAadhaar; check UIDAI portal for any free online document-update window).",
           "eligibility": "Existing Aadhaar holders (online update requires Aadhaar-linked mobile number for OTP).",
           "documents": [
             {
@@ -646,14 +646,14 @@
           "steps": [
             "If mobile is linked: Log in to myaadhaar.uidai.gov.in with Aadhaar + OTP.",
             "Click 'Address Update' -> Choose Document-based or Head of Family (HoF) based update.",
-            "Enter new address, upload clear scan of POA (or HoF relationship proof + HoF approval), and pay ₹50 (if applicable).",
+            "Enter new address, upload clear scan of POA (or HoF relationship proof + HoF approval), and pay ₹75 (if applicable).",
             "If mobile is NOT linked: Visit nearest Aadhaar Seva Kendra (book at appointments.uidai.gov.in) with original POA."
           ]
         },
         {
           "id": "new_or_demographic",
           "name": "New Enrollment / Name, DOB, Mobile or Biometric Update (In-person)",
-          "fees": "New Enrollment: Free. Demographic/Biometric Update at Kendra: ₹50–₹100.",
+          "fees": "New Enrollment & Mandatory Child Biometric Updates (ages 5–7, 15–17): Free (₹0). Standalone Demographic Update (Name/DOB/Address/Mobile) or PVC Card: ₹75. Adult/Other Biometric Update: ₹125.",
           "eligibility": "Residents of India.",
           "documents": [
             {

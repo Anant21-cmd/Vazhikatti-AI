@@ -295,7 +295,7 @@ UNLOCK_ACTIONS: tuple[UnlockAction, ...] = (
             ("parent_aadhaar",),
             ("birth_cert", "ration_card", "tenth_cert", "passport"),
         ),
-        cost_and_time="₹50 · ~5–10 days online",
+        cost_and_time="₹75 · ~5–10 days online",
         tip="If you moved and have no bills in your name, your parent/spouse approves your address update online via OTP.",
     ),
     UnlockAction(
@@ -306,7 +306,7 @@ UNLOCK_ACTIONS: tuple[UnlockAction, ...] = (
             ("aadhaar_old_addr",),
             ("utility_bill", "rent_agreement", "bank_passbook", "voter_id", "passport"),
         ),
-        cost_and_time="₹50 · ~5–10 days online",
+        cost_and_time="₹75 · ~5–10 days online",
         tip="Once Aadhaar has your current address + mobile OTP, it unlocks faceless LL, Instant e-PAN, Voter ID, and Passport.",
     ),
     UnlockAction(
@@ -835,7 +835,7 @@ RESCUE_PLAYBOOKS: dict[str, dict[str, Any]] = {
         "steps": [
             "Mobile number linking/change CANNOT be done online—visit an authorized Aadhaar Seva Kendra, Bank, or Post Office centre.",
             "Book a slot at appointments.uidai.gov.in -> select 'Aadhaar Update' -> 'Mobile Number'.",
-            "No documents are needed solely for mobile linking—only your biometric verification and ₹50 fee.",
+            "No documents are needed solely for mobile linking—only your biometric verification and ₹75 fee.",
             "Updates usually activate within 48–72 hours (track with URN).",
         ],
         "portal": "https://appointments.uidai.gov.in",
@@ -961,7 +961,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "You (with Parent if needed)",
                 "title": "Verify Aadhaar Mobile OTP & Full DD/MM/YYYY DOB",
                 "portal": "appointments.uidai.gov.in",
-                "fee_inr": 50,
+                "fee_inr": 75,
                 "done_if": ("aadhaar_mobile",),
                 "requires": (),
                 "note": "Required once at an Aadhaar Kendra if mobile isn't linked; unlocks paperless e-KYC everywhere else.",
@@ -1027,7 +1027,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "Parent / Spouse + You",
                 "title": "Update Aadhaar Address via HoF Consent (or Rent Agreement)",
                 "portal": "myaadhaar.uidai.gov.in",
-                "fee_inr": 50,
+                "fee_inr": 75,
                 "done_if": (),
                 "requires": ("parent_spouse_aadhaar",),
                 "note": "Parent/Spouse approves address sharing via OTP; no electricity bill in your name needed.",
@@ -1129,7 +1129,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "Spouse + You",
                 "title": "Update Aadhaar Address / Name (via HoF or Marriage Cert)",
                 "portal": "myaadhaar.uidai.gov.in",
-                "fee_inr": 50,
+                "fee_inr": 75,
                 "done_if": (),
                 "requires": ("marriage_cert", "parent_spouse_aadhaar"),
                 "note": "Update Aadhaar FIRST before PAN so Aadhaar-PAN link stays intact.",
@@ -1195,7 +1195,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "Applicant",
                 "title": "Aadhaar Mobile/Biometric Sync + Senior/Ayushman Benefits",
                 "portal": "appointments.uidai.gov.in",
-                "fee_inr": 50,
+                "fee_inr": 75,
                 "done_if": ("aadhaar_mobile",),
                 "requires": (),
                 "note": "Enables doorstep digital life certificate (Jeevan Pramaan) and senior healthcare e-KYC.",
@@ -1281,7 +1281,7 @@ OFFICIAL_SERVICE_INFO: dict[str, dict[str, Any]] = {
     "passport": {"name": "Indian Passport (PSK)", "url": "https://www.passportindia.gov.in", "max_official_fee": 3500},
     "pan_card": {"name": "PAN Card / Instant e-PAN", "url": "https://www.incometax.gov.in", "max_official_fee": 110},
     "voter_id": {"name": "Voter ID (Form 6 / Form 8)", "url": "https://voters.eci.gov.in", "max_official_fee": 0},
-    "aadhaar": {"name": "Aadhaar (UIDAI)", "url": "https://myaadhaar.uidai.gov.in", "max_official_fee": 100},
+    "aadhaar": {"name": "Aadhaar (UIDAI)", "url": "https://myaadhaar.uidai.gov.in", "max_official_fee": 125},
     "state_certificates": {"name": "State e-District Certificates", "url": "https://serviceonline.gov.in", "max_official_fee": 100},
     "ration_card": {"name": "Ration Card (NFSA)", "url": "https://nfsa.gov.in", "max_official_fee": 50},
     "birth_marriage_cert": {"name": "Birth & Marriage Certificate (CRS)", "url": "https://dc.crsorgi.gov.in", "max_official_fee": 500},
@@ -2015,12 +2015,12 @@ LOCALIZED_UNLOCK_ACTIONS: dict[str, dict[str, dict[str, str]]] = {
     "ta": {
         "Update Aadhaar Address via Head-of-Family (HoF)": {
             "title": "குடும்பத் தலைவர் (HoF) ஒப்புதல் மூலம் ஆதார் முகவரியை மாற்றவும்",
-            "cost_and_time": "₹50 · ~5–10 நாட்கள் (ஆன்லைன்)",
+            "cost_and_time": "₹75 · ~5–10 நாட்கள் (ஆன்லைன்)",
             "tip": "உங்கள் பெயரில் ரசீதுகள் இல்லாவிட்டால், பெற்றோர் / துணை OTP மூலம் ஆன்லைனில் முகவரி மாற்றத்திற்கு ஒப்புதல் அளிக்கலாம்.",
         },
         "Update Aadhaar Address using Utility Bill / Rent / Bank Passbook": {
             "title": "மின் ரசீது / வாடகை ஒப்பந்தம் / வங்கி பாஸ்புக் மூலம் ஆதார் முகவரியை மாற்றவும்",
-            "cost_and_time": "₹50 · ~5–10 நாட்கள் (ஆன்லைன்)",
+            "cost_and_time": "₹75 · ~5–10 நாட்கள் (ஆன்லைன்)",
             "tip": "ஆதாரில் தற்போதைய முகவரி + மொபைல் OTP வந்தால், இ-பான், LL, வாக்காளர் அட்டை, பாஸ்போர்ட் அனைத்தும் எளிதாகக் கிடைக்கும்.",
         },
         "Get Free Instant e-PAN (Aadhaar e-KYC)": {
@@ -2062,12 +2062,12 @@ LOCALIZED_UNLOCK_ACTIONS: dict[str, dict[str, dict[str, str]]] = {
     "hi": {
         "Update Aadhaar Address via Head-of-Family (HoF)": {
             "title": "परिवार के मुखिया (HoF) की सहमति से आधार पता अपडेट करें",
-            "cost_and_time": "₹50 · ~5–10 दिन (ऑनलाइन)",
+            "cost_and_time": "₹75 · ~5–10 दिन (ऑनलाइन)",
             "tip": "यदि आपके नाम पर कोई बिल नहीं है, तो माता-पिता/जीवनसाथी OTP के ज़रिए आपका पता ऑनलाइन मंजूर कर सकते हैं।",
         },
         "Update Aadhaar Address using Utility Bill / Rent / Bank Passbook": {
             "title": "बिजली बिल / किराया समझौता / बैंक पासबुक से आधार पता अपडेट करें",
-            "cost_and_time": "₹50 · ~5–10 दिन (ऑनलाइन)",
+            "cost_and_time": "₹75 · ~5–10 दिन (ऑनलाइन)",
             "tip": "आधार में नया पता व सक्रिय मोबाइल OTP आने पर ई-पैन, LL, वोटर आईडी और पासपोर्ट आसान हो जाते हैं।",
         },
         "Get Free Instant e-PAN (Aadhaar e-KYC)": {
@@ -2149,7 +2149,7 @@ LOCALIZED_RESCUE_PLAYBOOKS: dict[str, dict[str, dict[str, Any]]] = {
             "steps": [
                 "மொபைல் எண் இணைப்பு/மாற்றத்தை ஆன்லைனில் செய்ய முடியாது—அங்கீகரிக்கப்பட்ட ஆதார் சேவா கேந்திரா, வங்கி அல்லது தபால் அலுவலகத்திற்கு நேரில் செல்லவும்.",
                 "appointments.uidai.gov.in தளத்தில் 'Aadhaar Update' -> 'Mobile Number' ஸ்லாட் முன்பதிவு செய்யலாம்.",
-                "மொபைல் எண் இணைப்பதற்கு மட்டும் ஆவணங்கள் எதுவும் தேவையில்லை—உங்கள் கைரேகை/கண் சரிபார்ப்பும் ₹50 கட்டணமும் போதும்.",
+                "மொபைல் எண் இணைப்பதற்கு மட்டும் ஆவணங்கள் எதுவும் தேவையில்லை—உங்கள் கைரேகை/கண் சரிபார்ப்பும் ₹75 கட்டணமும் போதும்.",
                 "புதுப்பிப்பு பொதுவாக 48–72 மணி நேரத்தில் செயல்படுத்தப்படும் (URN மூலம் கண்காணிக்கவும்).",
             ],
             "escalation": "UIDAI இலவச எண் 1947 அல்லது myaadhaar.uidai.gov.in Grievance.",
@@ -2206,7 +2206,7 @@ LOCALIZED_RESCUE_PLAYBOOKS: dict[str, dict[str, dict[str, Any]]] = {
             "steps": [
                 "मोबाइल नंबर जोड़ना/बदलना ऑनलाइन नहीं हो सकता—नज़दीकी अधिकृत आधार सेवा केंद्र, बैंक या डाकघर जाएँ।",
                 "appointments.uidai.gov.in पर 'Aadhaar Update' -> 'Mobile Number' स्लॉट बुक करें।",
-                "केवल मोबाइल लिंकिंग के लिए कोई दस्तावेज़ नहीं चाहिए—बायोमेट्रिक सत्यापन और ₹50 शुल्क पर्याप्त है।",
+                "केवल मोबाइल लिंकिंग के लिए कोई दस्तावेज़ नहीं चाहिए—बायोमेट्रिक सत्यापन और ₹75 शुल्क पर्याप्त है।",
                 "अपडेट सामान्यतः 48–72 घंटों में सक्रिय हो जाता है (URN से ट्रैक करें)।",
             ],
             "escalation": "UIDAI टोल-फ्री 1947 या myaadhaar.uidai.gov.in Grievance।",
