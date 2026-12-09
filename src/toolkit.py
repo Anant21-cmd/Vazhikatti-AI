@@ -370,7 +370,7 @@ UNLOCK_ACTIONS: tuple[UnlockAction, ...] = (
             ("birth_cert", "tenth_cert", "pan_card", "aadhaar_active", "voter_id"),
             ("aadhaar_active", "utility_bill", "bank_passbook", "voter_id", "rent_agreement"),
         ),
-        cost_and_time="₹1,500 Normal · PSK appointment + Police Verification",
+        cost_and_time="₹2,500 Normal · PSK appointment + Police Verification",
         tip="Adding 10th Marksheet qualifies you for Non-ECR (ECNR) status automatically.",
     ),
     UnlockAction(
@@ -1011,7 +1011,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "You",
                 "title": "Apply for Fresh Adult Passport (Non-ECR via 10th Pass)",
                 "portal": "passportindia.gov.in",
-                "fee_inr": 1500,
+                "fee_inr": 2500,
                 "done_if": (),
                 "requires": ("tenth_cert",),
                 "note": "Bring 10th Marksheet + Aadhaar + Instant e-PAN for smooth PSK verification.",
@@ -1057,7 +1057,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "You",
                 "title": "Passport Re-issue / Fresh (Declare <1 Year Prior Addresses)",
                 "portal": "passportindia.gov.in",
-                "fee_inr": 1500,
+                "fee_inr": 2500,
                 "done_if": (),
                 "requires": (),
                 "note": "CRITICAL: If living at new address <1 year, list all prior addresses from the past 12 months to avoid adverse Police Verification.",
@@ -1103,7 +1103,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "Both Parents + Child",
                 "title": "Apply for Minor Passport (Annexure D)",
                 "portal": "passportindia.gov.in",
-                "fee_inr": 1000,
+                "fee_inr": 1750,
                 "done_if": (),
                 "requires": ("birth_cert", "parents_passports"),
                 "note": "Police verification is typically exempted if at least one parent holds a valid passport with clean PV.",
@@ -1159,7 +1159,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "You",
                 "title": "Re-issue Passport with Spouse Name / New Address",
                 "portal": "passportindia.gov.in",
-                "fee_inr": 1500,
+                "fee_inr": 2500,
                 "done_if": (),
                 "requires": ("marriage_cert",),
                 "note": "Carry Marriage Certificate + Spouse Passport copy if available.",
@@ -1185,7 +1185,7 @@ LIFE_EVENTS: dict[str, dict[str, Any]] = {
                 "owner": "Applicant",
                 "title": "Passport Re-issue (Automatic Non-ECR at Age 50+)",
                 "portal": "passportindia.gov.in",
-                "fee_inr": 1500,
+                "fee_inr": 2500,
                 "done_if": (),
                 "requires": (),
                 "note": "Citizens aged 50+ automatically qualify for Non-ECR even without a Class 10th certificate.",
@@ -1277,8 +1277,8 @@ AUTHORIZED_PRIVATE_PAN_HOSTS = {
 }
 
 OFFICIAL_SERVICE_INFO: dict[str, dict[str, Any]] = {
-    "driving_license": {"name": "Driving Licence (Sarathi)", "url": "https://sarathi.parivahan.gov.in", "max_official_fee": 700},
-    "passport": {"name": "Indian Passport (PSK)", "url": "https://www.passportindia.gov.in", "max_official_fee": 3500},
+    "driving_license": {"name": "Driving Licence (Sarathi)", "url": "https://sarathi.parivahan.gov.in", "max_official_fee": 1000},
+    "passport": {"name": "Indian Passport (PSK)", "url": "https://www.passportindia.gov.in", "max_official_fee": 6000},
     "pan_card": {"name": "PAN Card / Instant e-PAN", "url": "https://www.incometax.gov.in", "max_official_fee": 110},
     "voter_id": {"name": "Voter ID (Form 6 / Form 8)", "url": "https://voters.eci.gov.in", "max_official_fee": 0},
     "aadhaar": {"name": "Aadhaar (UIDAI)", "url": "https://myaadhaar.uidai.gov.in", "max_official_fee": 125},
@@ -2050,7 +2050,7 @@ LOCALIZED_UNLOCK_ACTIONS: dict[str, dict[str, dict[str, str]]] = {
         },
         "Apply for Fresh Indian Passport (Adult)": {
             "title": "புதிய இந்திய பாஸ்போர்ட்டுக்கு விண்ணப்பிக்கவும் (பெரியவர்)",
-            "cost_and_time": "₹1,500 சாதாரணம் · PSK சந்திப்பு + காவல்துறை சரிபார்ப்பு",
+            "cost_and_time": "₹2,500 சாதாரணம் · PSK சந்திப்பு + காவல்துறை சரிபார்ப்பு",
             "tip": "10-ஆம் வகுப்பு மதிப்பெண் பட்டியல் சேர்த்தால் தானாகவே Non-ECR (ECNR) தகுதி கிடைக்கும்.",
         },
         "Apply for State Income Certificate": {
@@ -2097,7 +2097,7 @@ LOCALIZED_UNLOCK_ACTIONS: dict[str, dict[str, dict[str, str]]] = {
         },
         "Apply for Fresh Indian Passport (Adult)": {
             "title": "नए भारतीय पासपोर्ट के लिए आवेदन करें (वयस्क)",
-            "cost_and_time": "₹1,500 सामान्य · PSK अपॉइंटमेंट + पुलिस वेरिफिकेशन",
+            "cost_and_time": "₹2,500 सामान्य · PSK अपॉइंटमेंट + पुलिस वेरिफिकेशन",
             "tip": "10वीं की मार्कशीट जोड़ने से स्वतः Non-ECR (ECNR) दर्जा मिल जाता है।",
         },
         "Apply for State Income Certificate": {

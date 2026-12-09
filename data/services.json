@@ -233,7 +233,7 @@
         {
           "id": "fresh_adult",
           "name": "Fresh Passport (Adult)",
-          "fees": "₹1,500 (36 pages, Normal) / ₹2,000 (60 pages, Normal). Add ₹2,000 for Tatkaal.",
+          "fees": "₹2,500 (36 pages, Normal) / ₹3,500 (60 pages, Normal). Add ₹2,500 for Tatkaal (₹5,000 / ₹6,000 total; 10% rebate on basic fee for fresh 60+ senior citizens).",
           "eligibility": "Indian citizens applying for a passport for the first time.",
           "documents": [
             {
@@ -300,7 +300,7 @@
         {
           "id": "fresh_minor",
           "name": "Fresh Passport (Minor - Under 18)",
-          "fees": "₹1,000 (Normal, 5 years validity or until age 18).",
+          "fees": "₹1,750 (36 pages, Normal, 5 years validity or until age 18; +₹2,500 for Tatkaal; 10% rebate on basic fee for fresh applications up to age 8).",
           "eligibility": "Indian citizens under 18 years of age.",
           "documents": [
             {
@@ -333,7 +333,7 @@
           ],
           "steps": [
             "Register on passportindia.gov.in and fill the Minor Fresh Passport form.",
-            "Pay ₹1,000 and book a PSK appointment.",
+            "Pay ₹1,750 (Normal; or ₹4,250 Tatkaal) and book a PSK appointment.",
             "Both parents (or guardian with valid consent annexure) accompany the minor with originals + Annexure D.",
             "Police verification is typically exempted if at least one parent holds a valid passport with clean verification."
           ]
@@ -341,7 +341,7 @@
         {
           "id": "reissue",
           "name": "Passport Re-issue / Renewal",
-          "fees": "₹1,500 (36 pages, Normal) / ₹2,000 (60 pages, Normal). Add ₹2,000 for Tatkaal.",
+          "fees": "₹2,500 (36 pages, Normal) / ₹3,500 (60 pages, Normal). Add ₹2,500 for Tatkaal (₹5,000 / ₹6,000 total).",
           "eligibility": "Existing passport expiring within 1 year, expired, pages exhausted, damaged, lost, or personal detail change.",
           "documents": [
             {
